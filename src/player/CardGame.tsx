@@ -66,17 +66,18 @@ export default function CardGame({
     ({ id }) => !reports[id] || reports[id] === "rejected",
   );
 
-  const press = (number: number) => {
+  const press = (id: number, number: number) => {
     const called = calledBalls.includes(number);
     say(
       called ? "" : `${renderBall(number)} ${number} has not been called yet.`,
     );
-    if (called) toggleMark(number);
+    if (called) toggleMark(id, number);
   };
 
   const callBingo = async () => {
     const full = open.filter(
-      (card) => verifyCard(card, pattern, marks).status === "won",
+      (card) =>
+        verifyCard(card, pattern, marks[card.id] ?? []).status === "won",
     );
     if (!full.length && said !== UNSURE) return say(UNSURE);
     say("");
@@ -185,8 +186,8 @@ export default function CardGame({
                         ? `Your card ${formatCardNumber(card.id)}`
                         : "Your card"
                     }
-                    marks={marks}
-                    onPress={press}
+                    marks={marks[card.id] ?? []}
+                    onPress={(number) => press(card.id, number)}
                   />
                 </div>
               );

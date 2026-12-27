@@ -10,19 +10,23 @@ const ASK_IDLE = 15_000;
 
 /** By card number. */
 type Reports = Record<number, ReportStatus>;
-type Saved = { round: number; marks: number[]; reports: Reports };
+/** The marked numbers, by card number. */
+type Marks = Record<number, number[]>;
+type Saved = { round: number; marks: Marks; reports: Reports };
 type Answer = {
   name: string;
   cards: { id: number; grid: number[][]; report: ReportStatus | null }[];
 };
 
-const clean = (round: number): Saved => ({ round, marks: [], reports: {} });
+const clean = (round: number): Saved => ({ round, marks: {}, reports: {} });
 
 const isSaved = (value: unknown) => {
   const saved = value as Saved | null;
   return (
     isRound(saved?.round) &&
-    isBallList(saved?.marks) &&
+    typeof saved?.marks === "object" &&
+    saved.marks !== null &&
+    Object.values(saved.marks).every(isBallList) &&
     typeof saved?.reports === "object" &&
     saved.reports !== null &&
     Object.values(saved.reports).every(isReportStatus)
@@ -31,7 +35,7 @@ const isSaved = (value: unknown) => {
 
 /**
  * The cards of this phone. The marks are kept only here, also after a refresh.
- * They are numbers, so one tap marks that number on all cards.
+ * Each card has its own: players must find a number on every card themselves.
  */
 export default function useMyCards(
   token: string,
@@ -115,12 +119,18 @@ export default function useMyCards(
     // Also asks at once when the game starts, for the newest cards.
   }, [url, waiting, started, accept, sendReport]);
 
-  const toggleMark = (number: number) =>
-    update(({ marks }) => ({
-      marks: marks.includes(number)
-        ? marks.filter((mark) => mark !== number)
-        : [...marks, number],
-    }));
+  const toggleMark = (id: number, number: number) =>
+    update(({ marks }) => {
+      const mine = marks[id] ?? [];
+      return {
+        marks: {
+          ...marks,
+          [id]: mine.includes(number)
+            ? mine.filter((mark) => mark !== number)
+            : [...mine, number],
+        },
+      };
+    });
 
   return { cards, gone, marks, reports, toggleMark, sendReport };
 }

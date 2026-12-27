@@ -286,7 +286,7 @@ New to Win Go? Press **Watch demo** at the top of the Dashboard. It plays a shor
 For players who opened the invite link. It works best when the phone is upright.
 
 1. **Join.** Type your name and press **Join**. Keep the page open: your card appears when the game starts.
-2. **Mark.** Tap a number on your card after it was called. Tap it again to remove the mark. A number that was not called yet cannot be marked. With several cards, one tap marks the number on all of them. Scroll down to see them all.
+2. **Mark.** Tap a number on your card after it was called. Tap it again to remove the mark. A number that was not called yet cannot be marked. With several cards, mark the number on each card yourself. Scroll down to see them all.
 3. **Look.** Press **Board and pattern** to see all called numbers and the pattern you need. Press **My card** to go back.
 4. **Win.** When your marks fill the pattern, press **BINGO!**. The organizer checks your card, and the answer appears on your phone. If your marks do not fill the pattern yet, the app asks you to press it again. With several cards, it sends the card that is full.
 
