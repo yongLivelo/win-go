@@ -16,7 +16,7 @@ import { LETTERS } from "@/utils/letters";
 import { renderBall } from "@/utils/renderBall";
 import Reports from "./Reports";
 
-export function CardPreview({
+function CardPreview({
   card,
   calledBalls,
   squares,

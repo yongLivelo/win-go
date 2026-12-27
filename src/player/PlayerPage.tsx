@@ -4,7 +4,9 @@ import { BoardContext } from "@/BoardContext";
 import GameNews from "@/components/layout/GameNews";
 import Backdrop from "@/components/layout/Backdrop";
 import BingoSplash from "@/components/layout/BingoDialog/BingoSplash";
-import Board from "@/components/layout/Board";
+import CalledBalls from "@/components/layout/CalledBalls";
+import Monitor from "@/components/layout/Monitor";
+import Pattern from "@/components/layout/Pattern/Pattern";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { lettersIn } from "@/utils/letters";
@@ -20,6 +22,20 @@ const onOrganizerPc = location.hostname === "localhost";
 
 /** "join" for the invite link, the secret of one card, or "" to only watch. */
 const link = location.hash.slice(1);
+
+function Board() {
+  return (
+    <main className="grid min-h-0 flex-1 gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_28vw] lg:grid-rows-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="player-board min-h-0 lg:row-span-2">
+        <Monitor />
+      </div>
+      <Pattern />
+      <div className="order-first min-h-0 lg:order-none">
+        <CalledBalls />
+      </div>
+    </main>
+  );
+}
 
 function Game({ game }: { game: Snapshot }) {
   const board = useMemo(

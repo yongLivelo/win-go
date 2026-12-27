@@ -591,3 +591,30 @@ test("only real patterns, prizes and counts reach the players", async () => {
   }
   await post(snapshot);
 });
+
+test("a video can be sent in parts, so people can skip in it", async () => {
+  const body = Buffer.from("0123456789");
+  organizerPages.set("assets/a.mp4", { type: "video/mp4", body });
+  const get = (range?: string) =>
+    ask(organizer, "/assets/a.mp4", {
+      headers: { ...ours(), ...(range && { Range: range }) },
+    });
+
+  const all = await get();
+  assert.deepEqual([all.status, all.body], [200, "0123456789"]);
+  assert.equal(all.headers["accept-ranges"], "bytes");
+  for (const [range, part, from] of [
+    ["bytes=0-", "0123456789", "0-9"],
+    ["bytes=2-4", "234", "2-4"],
+    ["bytes=8-99", "89", "8-9"],
+    ["bytes=0-0", "0", "0-0"],
+  ]) {
+    const answer = await get(range);
+    assert.deepEqual([answer.status, answer.body], [206, part], range);
+    assert.equal(answer.headers["content-range"], `bytes ${from}/10`);
+    assert.equal(answer.headers["content-type"], "video/mp4");
+  }
+  assert.equal((await get("bytes=10-")).status, 416);
+  assert.equal((await get("bytes=5-2")).status, 416);
+  assert.equal((await get("nonsense")).status, 200);
+});

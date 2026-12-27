@@ -29,6 +29,7 @@ const TYPES: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".mp3": "audio/mpeg",
+  ".mp4": "video/mp4",
   ".woff2": "font/woff2",
 };
 
@@ -180,15 +181,31 @@ const sendFile = (
   name: string,
   { type, body, gzip }: StaticFile,
 ) => {
-  const zipped =
-    gzip && /\bgzip\b/.test(String(req.headers["accept-encoding"]));
-  send(res, 200, zipped ? gzip : body, {
+  const headers = {
     "Content-Type": type,
     // Built files have a hash in their name; the pages do not.
     "Cache-Control": name.startsWith("assets/")
       ? "private, max-age=31536000, immutable"
       : "no-cache",
-    ...(gzip && { Vary: "Accept-Encoding" }),
+  };
+  // Browsers ask for a part of a video when somebody skips in it.
+  const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? "");
+  if (range && !gzip) {
+    const start = Number(range[1]);
+    const end = Math.min(Number(range[2] || Infinity), body.length - 1);
+    return start > end
+      ? send(res, 416, "", { "Content-Range": `bytes */${body.length}` })
+      : send(res, 206, body.subarray(start, end + 1), {
+          ...headers,
+          "Content-Range": `bytes ${start}-${end}/${body.length}`,
+        });
+  }
+
+  const zipped =
+    gzip && /\bgzip\b/.test(String(req.headers["accept-encoding"]));
+  send(res, 200, zipped ? gzip : body, {
+    ...headers,
+    ...(gzip ? { Vary: "Accept-Encoding" } : { "Accept-Ranges": "bytes" }),
     ...(zipped && { "Content-Encoding": "gzip" }),
   });
 };
@@ -410,7 +427,7 @@ export const createOrganizerServer = ({
   const handle = async (req: IncomingMessage, res: ServerResponse) => {
     secure(
       res,
-      "default-src 'self'; img-src 'self' data: blob:; media-src blob:; worker-src blob:",
+      "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src blob:",
     );
     const url = req.url!.split("?")[0];
     const reading = req.method === "GET" || req.method === "HEAD";

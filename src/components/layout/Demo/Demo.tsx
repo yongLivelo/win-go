@@ -1,213 +1,59 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  CirclePlay,
-  Pause,
-  Play,
-  RotateCcw,
-} from "lucide-react";
-import Backdrop from "@/components/layout/Backdrop";
+import { useEffect, useRef, useState } from "react";
+import { CirclePlay, Download } from "lucide-react";
+import demoUrl from "@/assets/demo.mp4";
 import { Button } from "@/components/ui/button";
-import useInterval from "@/hooks/useInterval";
-import {
-  CallScene,
-  CelebrateScene,
-  CheckScene,
-  InviteScene,
-  MarkScene,
-  PatternScene,
-  type SceneProps,
-} from "./scenes";
+import { duckMusic } from "@/utils/music";
 
-const SECOND = 1000;
-
-/** The captions name the buttons exactly as they are in the app. */
-const scenes: {
-  title: string;
-  text: ReactNode;
-  seconds: number;
-  Show: (props: SceneProps) => ReactNode;
-}[] = [
-  {
-    title: "Choose how to win",
-    text: (
-      <>
-        On the Dashboard, press <strong>Any line</strong>,{" "}
-        <strong>Four corners</strong>, <strong>X</strong> or{" "}
-        <strong>Full card</strong>. You can also type a prize.
-      </>
-    ),
-    seconds: 10,
-    Show: PatternScene,
-  },
-  {
-    title: "Invite the players",
-    text: (
-      <>
-        Press <strong>Invite players</strong>. They scan the code with their
-        phone and type their name. No phone? Print a card for them.
-      </>
-    ),
-    seconds: 9,
-    Show: InviteScene,
-  },
-  {
-    title: "Call the balls",
-    text: (
-      <>
-        Press <strong>Start the game</strong>. Then press the{" "}
-        <strong>Space</strong> key for every ball, or <strong>A</strong> to let
-        the app call them by itself.
-      </>
-    ),
-    seconds: 11,
-    Show: CallScene,
-  },
-  {
-    title: "Players mark their cards",
-    text: (
-      <>
-        They tap every called number. When they have the pattern, they press{" "}
-        <strong>BINGO!</strong> on their phone.
-      </>
-    ),
-    seconds: 9,
-    Show: MarkScene,
-  },
-  {
-    title: "Check the winner",
-    text: (
-      <>
-        Only you see this. Press <strong>1 BINGO! report</strong>. The app tells
-        you if the card is right. Then press <strong>Accept</strong>. Several
-        cards can win.
-      </>
-    ),
-    seconds: 9,
-    Show: CheckScene,
-  },
-  {
-    title: "Celebrate!",
-    text: (
-      <>
-        Press <strong>Celebrate</strong>, and everybody sees the winner. For the
-        next game, press <strong>Set up a new game</strong> on the Dashboard.
-      </>
-    ),
-    seconds: 9,
-    Show: CelebrateScene,
-  },
-];
-
-/** Plays the scenes one after the other. It never touches the real game. */
 function DemoDialog({ onClose }: { onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [{ index, second }, setTime] = useState({ index: 0, second: 0 });
-  const [playing, setPlaying] = useState(true);
-  const { title, text, seconds, Show } = scenes[index];
-  const isLast = index === scenes.length - 1;
-  const ended = !playing && isLast && second === seconds - 1;
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => dialogRef.current?.showModal(), []);
-
-  const goTo = (index: number) => {
-    setTime({ index, second: 0 });
-    setPlaying(true);
-  };
-
-  useInterval(
-    () => {
-      if (second < seconds - 1) setTime({ index, second: second + 1 });
-      else if (isLast) setPlaying(false);
-      else goTo(index + 1);
-    },
-    SECOND,
-    playing,
-  );
-
-  let label = "Play";
-  if (playing) label = "Pause";
-  else if (ended) label = "Watch again";
-  const Icon = playing ? Pause : ended ? RotateCcw : Play;
+  // The music of a running game goes quiet, so the voice stays clear.
+  useEffect(() => {
+    duckMusic(true);
+    return () => duckMusic(false);
+  }, []);
 
   return (
     <dialog
       ref={dialogRef}
       onClose={onClose}
-      aria-label="Demo"
-      className="h-dvh max-h-none w-screen max-w-none overflow-hidden bg-page p-0 text-ink"
+      aria-label="Demo video"
+      // Never higher than the window, with room for the row of buttons.
+      className="dialog max-h-[96vh] max-w-[min(80rem,95vw,calc((96vh-7rem)*16/9))] overflow-auto"
     >
-      <div className="isolate flex h-full flex-col">
-        <Backdrop />
-        {/* Only to look at, and the captions say it all. React 18 has no inert prop. */}
-        <div
-          {...{ inert: "" }}
-          className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
-        >
-          <Show second={second} />
+      <div className="flex flex-col gap-3 p-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="mr-auto font-title text-2xl text-title">
+            How Win Go works
+          </h2>
+          <Button asChild variant="secondary">
+            <a href={demoUrl} download="win-go-demo.mp4">
+              <Download /> Save video
+            </a>
+          </Button>
+          <Button onClick={() => dialogRef.current?.close()}>Close</Button>
         </div>
-        <div className="relative z-10 shrink-0 border-t border-accent/50 bg-page">
-          <div className="flex gap-1 px-1 pt-1">
-            {scenes.map((scene, i) => (
-              <div
-                key={scene.title}
-                className="h-1.5 flex-1 overflow-hidden rounded-full bg-cell"
-              >
-                <div
-                  className="h-full bg-accent"
-                  style={{
-                    width: `${i < index ? 100 : i > index ? 0 : ((second + 1) / seconds) * 100}%`,
-                  }}
-                />
-              </div>
-            ))}
-          </div>
-          <div className="mx-auto flex max-w-[90rem] flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3 lg:min-h-32 lg:px-6">
-            <div aria-live="polite" className="min-w-0 flex-1 basis-96">
-              <h2 className="font-title text-2xl text-title lg:text-3xl">
-                {index + 1}. {title}
-              </h2>
-              <p className="mt-1 text-lg leading-snug lg:text-xl [&_strong]:text-title">
-                {text}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="secondary"
-                disabled={!index}
-                onClick={() => goTo(index - 1)}
-              >
-                <ChevronLeft /> <span className="max-sm:sr-only">Back</span>
-              </Button>
-              <Button
-                autoFocus
-                className="min-w-28"
-                onClick={() => (ended ? goTo(0) : setPlaying(!playing))}
-              >
-                <Icon /> {label}
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={isLast}
-                onClick={() => goTo(index + 1)}
-              >
-                <span className="max-sm:sr-only">Next</span> <ChevronRight />
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => dialogRef.current?.close()}
-              >
-                Close
-              </Button>
-            </div>
-          </div>
-        </div>
+        {failed && (
+          <p role="alert" className="rounded-md bg-red-950 p-3 text-red-100">
+            The video could not be played. Refresh this page and try again.
+          </p>
+        )}
+        <video
+          src={demoUrl}
+          controls
+          autoPlay
+          playsInline
+          onError={() => setFailed(true)}
+          className="aspect-video w-full rounded-lg bg-black"
+        />
       </div>
     </dialog>
   );
 }
 
+/** The button for the video in src/assets/demo.mp4. */
 export default function Demo() {
   const [open, setOpen] = useState(false);
 
