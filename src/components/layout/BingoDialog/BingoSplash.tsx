@@ -33,7 +33,7 @@ export default function BingoSplash({
             <span
               key={letter}
               data-letter={letter}
-              className="ball size-[17vw] animate-[ball-in_700ms_ease-out_backwards]"
+              className="ball size-[min(17vw,30vh)] animate-[ball-in_700ms_ease-out_backwards]"
               style={{ animationDelay: `${i * 120}ms` }}
             >
               <span className="ball-face pt-[4%] text-[62cqw]">{letter}</span>
@@ -46,7 +46,8 @@ export default function BingoSplash({
             className={cn(
               "flex max-h-[60vh] flex-wrap justify-center gap-x-[3vw] gap-y-[2vh] overflow-auto text-center",
               prize ? "lg:max-h-[34vh]" : "lg:max-h-[45vh]",
-              winners.length === 1 && "text-[clamp(2.25rem,7vw,6.5rem)]",
+              winners.length === 1 &&
+                "text-[clamp(2.25rem,min(7vw,13vh),6.5rem)]",
               winners.length > 1 && "text-[clamp(1.75rem,4.5vw,4rem)]",
               winners.length > 6 && "text-[clamp(1.25rem,2.5vw,2.25rem)]",
             )}

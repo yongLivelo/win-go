@@ -277,7 +277,7 @@ Then press **Reset**. Keep the cards you printed.
    - **Reports from phones:** a button such as "2 BINGO! reports" appears, only on your screen. Press it. The app shows for each card if it is right or what is missing. Press **Accept** or **Reject**, and only that player sees your answer. There can be several winners: accept them all, then press **Celebrate**. Everybody then sees their names and card numbers, on the TV and the phones too, until you press **Back to the Dashboard**. There, press **Back to the game** to play on for another prize, or **Set up a new game**. A right report also stops **Auto**, so you can check it first.
    - With printed cards from this app, type the card number and press **Verify card**. If it is right, press **Celebrate**. A small notice such as "2 cards won" also tells you, only on your screen, that somebody has won. Press it to see which cards.
    - With their own cards, compare the card with the board yourself, then press **Celebrate**.
-9. **Next game.** Open the game controls (key M) and press **Reset**. The finished game is saved under **Finished games** on the Dashboard. To change the event first, press **Set up a new game** on the Dashboard instead.
+9. **Next game.** Open the game controls (key M) and press **Reset**. The finished game is saved under **Finished games** on the Dashboard. If you started a game by mistake, press **Cancel game** instead: it is not saved, and players keep their cards. To change the event first, press **Set up a new game** on the Dashboard instead.
 
 ## Playing on a phone
 

@@ -9,6 +9,7 @@ import {
   Square,
   Trophy,
   WifiOff,
+  X,
 } from "lucide-react";
 import { useAppContext } from "@/AppContext";
 import BingoDialog from "@/components/layout/BingoDialog";
@@ -37,7 +38,7 @@ export default function BallCaller({
   menuRef,
   openLink,
   published,
-  onCelebrated,
+  onDashboard,
 }: {
   shown: boolean;
   controlsOpen: boolean;
@@ -46,7 +47,7 @@ export default function BallCaller({
   openLink: () => void;
   /** False when the player page does not get updates. */
   published: boolean;
-  onCelebrated: () => void;
+  onDashboard: () => void;
 }) {
   const {
     calledBalls,
@@ -57,7 +58,7 @@ export default function BallCaller({
     celebrating,
     setCelebrating,
   } = useAppContext();
-  const finishGame = useFinishGame();
+  const { finishGame, closeGame } = useFinishGame();
   const [lastCall, setLastCall] = useState<LastCall>({
     start: 0,
     sounds: 0,
@@ -99,6 +100,16 @@ export default function BallCaller({
     if (confirm("Reset the balls? This game is saved to the history.")) {
       finishGame();
     }
+  };
+
+  const cancelGame = () => {
+    const ok = confirm(
+      "Cancel this game? It is not saved. The called balls are cleared, and players keep their cards.",
+    );
+    if (!ok) return;
+    setControlsOpen(false);
+    closeGame(false);
+    onDashboard();
   };
 
   useInterval(autoCall, 100, isAutoCalling);
@@ -268,14 +279,22 @@ export default function BallCaller({
             </dl>
           </div>
           <div className="mt-auto border-t border-ink/20 pt-4">
-            <Button
-              onClick={actions.reset}
-              variant="destructive"
-              className="w-full"
-              disabled={disabled.reset}
-            >
-              <RotateCcw /> Reset
-            </Button>
+            <div className="grid grid-cols-[auto_1fr] gap-3">
+              <Button
+                onClick={actions.reset}
+                variant="destructive"
+                disabled={disabled.reset}
+              >
+                <RotateCcw /> Reset
+              </Button>
+              <Button onClick={cancelGame} variant="destructive">
+                <X /> Cancel game
+              </Button>
+            </div>
+            <p className="mt-2 text-sm text-ink/80">
+              Reset saves the game and starts the next one. Cancel does not save
+              it.
+            </p>
           </div>
         </ControlsDrawer>
       </div>
@@ -360,7 +379,7 @@ export default function BallCaller({
           winners={celebrating}
           onClose={() => {
             setCelebrating(null);
-            onCelebrated();
+            onDashboard();
           }}
         />
       )}

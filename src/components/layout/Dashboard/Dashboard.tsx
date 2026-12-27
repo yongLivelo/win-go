@@ -82,7 +82,7 @@ export default function Dashboard({
 }) {
   const app = useAppContext();
   const { playerCards } = usePlayerCards();
-  const finishGame = useFinishGame();
+  const { closeGame } = useFinishGame();
   const { state } = usePublished();
   const [inviting, setInviting] = useState(false);
   const joined = playersIn(playerCards).length;
@@ -120,16 +120,13 @@ export default function Dashboard({
         ? "End this game? It is saved to the history, and players see that the next game is not started yet."
         : "Set up a new game? Players see that it is not started yet.",
     );
-    if (!ok) return;
-    finishGame();
-    app.setCelebrating(null);
-    app.setLive(false);
-    app.setDate("");
+    if (ok) closeGame();
   };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <main className="mx-auto grid min-h-0 w-full max-w-[90rem] flex-1 content-start gap-4 overflow-auto p-4 motion-safe:scroll-smooth lg:grid-cols-2 lg:px-6">
+      {/* Relative, or hidden inputs far down make the whole page scroll too. */}
+      <main className="relative mx-auto grid min-h-0 w-full max-w-[90rem] flex-1 content-start gap-4 overflow-auto p-4 motion-safe:scroll-smooth lg:grid-cols-2 lg:px-6">
         <Section step={1} done={app.title.trim() !== ""} title="Event">
           <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
             <label className="flex flex-col gap-1">
@@ -171,7 +168,7 @@ export default function Dashboard({
 
         <Section step={2} done={patternReady} title="Winning pattern">
           <PatternPresets />
-          <div className="mx-auto grid w-full max-w-80 flex-1 lg:h-96 lg:max-w-96">
+          <div className="mx-auto grid w-full max-w-80 flex-1 lg:min-h-96 lg:max-w-96">
             <PatternEditor />
           </div>
         </Section>

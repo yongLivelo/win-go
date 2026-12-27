@@ -36,8 +36,8 @@ export default function Reports({
     <section className="border-t border-ink/20 pt-3">
       <h3 className="font-bold">BINGO! reports from phones</h3>
       <p className="mb-2 text-sm text-ink/80">
-        There can be more than one winner. Only the player of a card sees your
-        answer.
+        Several cards can win. Accept every right one, then press Celebrate
+        once. Only the player of a card sees your answer.
       </p>
       <ul className="space-y-2">
         {reports.map(({ card, calls, status, result }) => {

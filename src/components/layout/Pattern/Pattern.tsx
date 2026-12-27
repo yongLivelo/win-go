@@ -18,7 +18,7 @@ export default function Pattern({
     <div
       role="group"
       aria-label="Winning pattern"
-      className="pattern frame flex aspect-[5/6] min-h-0 flex-col gap-1 p-1.5 font-number leading-none lg:aspect-auto"
+      className="pattern frame flex aspect-[5/6] min-h-0 flex-col gap-1 p-1.5 font-number leading-none [container-type:size] lg:aspect-auto"
     >
       <div className="flex min-h-0 flex-1 gap-1">
         {LETTERS.map((letter, col) => (
@@ -27,7 +27,7 @@ export default function Pattern({
             data-letter={letter}
             className="flex flex-1 flex-col gap-1"
           >
-            <div className="flex min-h-0 flex-1 items-center justify-center rounded-md bg-letter pt-[0.08em] text-[min(15vw,5rem)] text-letter-ink lg:text-[min(4.6vw,9vh)]">
+            <div className="flex min-h-0 flex-1 items-center justify-center rounded-md bg-letter pt-[0.08em] text-[min(16cqw,16cqh)] text-letter-ink">
               {letter}
             </div>
             {bingoCard[letter].map((marked, index) => {
@@ -47,7 +47,7 @@ export default function Pattern({
                       event.preventDefault(),
                   })}
                   className={cn(
-                    "relative flex min-h-0 flex-1 items-center justify-center rounded-md bg-cell text-[min(8vw,2.5rem)] text-ink ring-1 ring-inset ring-ink/40 lg:text-[min(2.5vw,5vh)]",
+                    "relative flex min-h-0 flex-1 items-center justify-center rounded-md bg-cell text-[min(9cqw,10cqh)] text-ink ring-1 ring-inset ring-ink/40",
                     onToggle &&
                       "hover:brightness-125 focus-visible:z-10 focus-visible:outline focus-visible:outline-4 focus-visible:-outline-offset-2 focus-visible:outline-white",
                   )}
@@ -75,7 +75,7 @@ export default function Pattern({
         ))}
       </div>
       {anyLine && (
-        <p className="pb-0.5 pt-1.5 text-center text-3xl text-title lg:text-[min(2.6vw,5vh)]">
+        <p className="pb-0.5 pt-1.5 text-center text-[min(9cqw,10cqh)] text-title">
           Any line wins
         </p>
       )}

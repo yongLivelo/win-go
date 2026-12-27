@@ -58,7 +58,7 @@ export default function App() {
             menuRef={menuRef}
             openLink={() => setLinkOpen(true)}
             published={state !== "unreachable"}
-            onCelebrated={() => setTab("dashboard")}
+            onDashboard={() => setTab("dashboard")}
           />
           <GameNews prize={prize.trim()} close={close} />
           <div className="grid min-h-0 flex-1 gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_28vw] lg:grid-rows-[minmax(0,1.5fr)_minmax(0,1fr)] lg:px-0 lg:pb-0">
