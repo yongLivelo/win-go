@@ -1,16 +1,16 @@
-import { useAppContext } from "@/AppContext";
+import { useBoard } from "@/BoardContext";
 import BingoBall from "./BingoBall";
 
 export default function Current() {
-  const { calledBalls } = useAppContext()!;
-  let lastCalledBall = calledBalls[calledBalls.length - 1];
+  const { calledBalls } = useBoard();
+  const lastCalledBall = calledBalls[calledBalls.length - 1];
 
   return (
-    <>
-      <div className="flex flex-col items-center gap-4 rounded bg-slate-900 p-4">
-        <p>Current Ball</p>
-        <BingoBall ballNumber={lastCalledBall} />
-      </div>
-    </>
+    <BingoBall
+      key={lastCalledBall}
+      ballNumber={lastCalledBall}
+      className="size-32 animate-[ball-in_600ms_ease-out] lg:size-[min(96cqh,58cqw)]"
+      faceClassName="animate-[face-roll_600ms_ease-out] flex-col text-[43cqw] [&>span:first-child]:text-[0.5em]"
+    />
   );
 }

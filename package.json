@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "party": "npm run build && node server/party.ts",
+    "test": "node --test \"src/utils/*.test.ts\" \"server/*.test.ts\"",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -14,12 +16,14 @@
     "@radix-ui/react-slot": "^1.1.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "jspdf": "^4.2.1",
     "lucide-react": "^0.469.0",
     "prettier-plugin-tailwindcss": "^0.6.9",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "tailwind-merge": "^2.6.0",
-    "tailwindcss-animate": "^1.0.7"
+    "tailwindcss-animate": "^1.0.7",
+    "uqr": "^0.1.3"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

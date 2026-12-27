@@ -1,3 +1,350 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Bundled so the app looks the same offline. Licenses are next to the files. */
+@font-face {
+  font-family: "Barlow";
+  font-weight: 500;
+  src: url("./fonts/barlow-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-weight: 700;
+  src: url("./fonts/barlow-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Bebas Neue";
+  src: url("./fonts/bebas-neue.woff2") format("woff2");
+}
+/* Narrow enough that the numbers still fit if Bebas Neue is not loaded. */
+@font-face {
+  font-family: "Number Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Roboto");
+  size-adjust: 70%;
+}
+@font-face {
+  font-family: "Limelight";
+  src: url("./fonts/limelight.woff2") format("woff2");
+}
+
+@layer base {
+  :root,
+  [data-theme="gold"] {
+    --page: 13 11 9;
+    --panel: 28 23 16;
+    --cell: 62 51 33;
+    --board: 9 8 6;
+    --ink: 255 247 224;
+    --title: 246 211 122;
+    --accent: 234 189 84;
+    --accent-ink: 28 20 4;
+  }
+  [data-theme="fireworks"] {
+    --page: 10 9 38;
+    --panel: 24 20 72;
+    --cell: 50 43 116;
+    --board: 9 7 32;
+    --ink: 240 240 255;
+    --title: 255 158 226;
+    --accent: 34 211 238;
+    --accent-ink: 8 10 35;
+  }
+  [data-theme="medianoche"] {
+    --page: 96 11 23;
+    --panel: 62 7 16;
+    --cell: 122 27 39;
+    --board: 34 4 9;
+    --ink: 255 245 230;
+    --title: 250 214 110;
+    --accent: 250 204 72;
+    --accent-ink: 60 6 14;
+  }
+  [data-theme="classic"] {
+    --page: 20 30 48;
+    --panel: 28 41 64;
+    --cell: 56 74 104;
+    --board: 6 11 22;
+    --ink: 255 255 255;
+    --title: 255 255 255;
+    --accent: 96 170 255;
+    --accent-ink: 5 15 35;
+  }
+
+  /* The five column colors, the same in every theme; children use bg-letter. */
+  :root {
+    --letter: 214 208 196;
+    --letter-ink: 18 12 10;
+  }
+  [data-letter="B"] {
+    --letter: 255 84 76;
+  }
+  [data-letter="I"] {
+    --letter: 255 200 46;
+  }
+  [data-letter="N"] {
+    --letter: 62 207 114;
+  }
+  [data-letter="G"] {
+    --letter: 72 160 255;
+  }
+  [data-letter="O"] {
+    --letter: 186 126 255;
+  }
+
+  :root {
+    --header: 6.5rem;
+  }
+  @media (min-width: 1024px) {
+    :root {
+      --header: clamp(3rem, 6.6vh, 4.5rem);
+    }
+  }
+
+  html {
+    @apply bg-page font-medium text-ink;
+    scroll-padding-top: var(--header);
+  }
+}
+
+@layer components {
+  .field {
+    @apply h-11 rounded-md border border-ink/50 bg-board px-3 text-ink placeholder:text-ink/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+  }
+
+  .dialog {
+    @apply m-auto w-full rounded-xl border-2 border-accent/60 bg-panel p-0 text-ink shadow-2xl backdrop:bg-black/80;
+  }
+
+  /* The lit cabinet around the board and the pattern. */
+  .frame {
+    @apply rounded-xl border-2 border-ink/25 bg-board;
+  }
+  [data-theme="gold"] .frame {
+    border: 6px double rgb(var(--accent));
+  }
+  [data-theme="fireworks"] .frame {
+    border: 3px solid transparent;
+    background:
+      linear-gradient(rgb(var(--board)), rgb(var(--board))) padding-box,
+      linear-gradient(120deg, rgb(var(--accent)), rgb(var(--title))) border-box;
+  }
+  /* Marquee bulbs. */
+  [data-theme="medianoche"] .frame {
+    border: 12px solid transparent;
+    background:
+      linear-gradient(rgb(var(--board)), rgb(var(--board))) padding-box,
+      radial-gradient(circle, rgb(var(--accent)) 2.5px, transparent 3.5px) 0 0 /
+        12px 12px round border-box,
+      linear-gradient(rgb(var(--panel)), rgb(var(--panel))) border-box;
+  }
+
+  .ball {
+    position: relative;
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 50%;
+    container-type: inline-size;
+    background: radial-gradient(
+        ellipse 34% 22% at 34% 15%,
+        rgb(255 255 255 / 0.95),
+        transparent
+      ),
+      radial-gradient(
+        circle at 50% 108%,
+        rgb(255 255 255 / 0.35),
+        transparent 34%
+      ),
+      radial-gradient(
+        circle at 38% 30%,
+        rgb(var(--letter)) 30%,
+        color-mix(in srgb, rgb(var(--letter)), black 68%) 100%
+      );
+    box-shadow: 0 0.4rem 0.9rem rgb(0 0 0 / 0.55);
+  }
+  .ball-face {
+    display: flex;
+    width: 68%;
+    height: 68%;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 30%, #fff 45%, #cfc8bb);
+    color: #14100c;
+    @apply font-number leading-none;
+  }
+
+  .backdrop {
+    @apply pointer-events-none fixed inset-0 -z-10 overflow-hidden;
+  }
+
+  /* Gold: art deco rays behind black lacquer, with sparkles that twinkle. */
+  .rays,
+  [data-theme="gold"] .backdrop {
+    background: repeating-conic-gradient(
+      from 0deg at 50% 100%,
+      rgb(var(--accent) / 0.13) 0deg 4deg,
+      transparent 4deg 10deg
+    );
+  }
+  [data-theme="gold"] .backdrop::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(
+        circle,
+        rgb(var(--accent)) 1.5px,
+        transparent 2.5px
+      ),
+      radial-gradient(circle, rgb(var(--ink)) 1px, transparent 2px);
+    background-size:
+      97px 83px,
+      61px 71px;
+    opacity: 0.4;
+    animation: twinkle 4s ease-in-out infinite alternate;
+  }
+
+  /* Fireworks: a night sky that glows at the horizon. */
+  [data-theme="fireworks"] .backdrop {
+    background:
+      radial-gradient(circle, rgb(var(--ink) / 0.5) 1px, transparent 1.5px) 0
+        0 / 113px 89px,
+      radial-gradient(circle, rgb(var(--ink) / 0.3) 1px, transparent 1.5px) 40px
+        30px / 71px 97px,
+      radial-gradient(
+        ellipse 90% 60% at 50% 110%,
+        rgb(190 60 190 / 0.5),
+        transparent
+      );
+  }
+
+  /* Media Noche: round gold dots for luck, on a red curtain under a spotlight. */
+  [data-theme="medianoche"] .backdrop {
+    background:
+      radial-gradient(circle, rgb(var(--accent) / 0.22) 9px, transparent 10px) 0
+        0 / 72px 72px,
+      radial-gradient(circle, rgb(var(--accent) / 0.22) 5px, transparent 6px)
+        36px 36px / 72px 72px,
+      radial-gradient(
+        ellipse 70% 60% at 50% 0,
+        rgb(255 150 90 / 0.3),
+        transparent
+      ),
+      repeating-linear-gradient(
+        90deg,
+        rgb(0 0 0 / 0.28) 0,
+        transparent 30px,
+        rgb(0 0 0 / 0.28) 60px
+      );
+  }
+
+  /* Classic: studio light beams. */
+  [data-theme="classic"] .backdrop {
+    background: linear-gradient(
+        115deg,
+        transparent 20%,
+        rgb(var(--accent) / 0.16) 20% 30%,
+        transparent 30% 36%,
+        rgb(var(--accent) / 0.09) 36% 40%,
+        transparent 40%
+      ),
+      linear-gradient(
+        245deg,
+        transparent 20%,
+        rgb(var(--accent) / 0.16) 20% 30%,
+        transparent 30% 36%,
+        rgb(var(--accent) / 0.09) 36% 40%,
+        transparent 40%
+      ),
+      linear-gradient(rgb(var(--board)), rgb(var(--page)));
+  }
+
+  .firework {
+    display: none;
+  }
+  [data-theme="fireworks"] .firework {
+    display: block;
+    position: absolute;
+    width: 34rem;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    opacity: 0.25; /* what stays when motion is reduced */
+    background: repeating-conic-gradient(
+      currentColor 0deg 2deg,
+      transparent 2deg 15deg
+    );
+    mask-image: radial-gradient(
+      closest-side,
+      transparent 25%,
+      black 75%,
+      transparent
+    );
+    animation: burst 5s ease-out infinite backwards;
+  }
+}
+
+@keyframes twinkle {
+  from {
+    opacity: 0.1;
+  }
+  to {
+    opacity: 0.7;
+  }
+}
+@keyframes burst {
+  from {
+    transform: scale(0);
+    opacity: 1;
+  }
+  50%,
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes ball-in {
+  from {
+    transform: translateY(-55%) scale(0.3);
+    opacity: 0;
+  }
+  55% {
+    transform: translateY(0) scale(1.08);
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(-5%) scale(0.98);
+  }
+}
+@keyframes face-roll {
+  from {
+    transform: rotate(-300deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html {
+  color-scheme: dark;
+}
+
+/* The player page has nothing to press, so a phone can show the whole board. */
+@media (max-width: 1023.98px) {
+  .player-board .frame {
+    height: clamp(26rem, calc(100dvh - 15rem), 46rem);
+  }
+  .player-board .frame * {
+    min-height: 0;
+  }
+}

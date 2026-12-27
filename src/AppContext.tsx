@@ -1,28 +1,231 @@
-import { createContext, useContext, useState, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  Dispatch,
+  ReactNode,
+  SetStateAction,
+} from "react";
+import useLocalStorage from "@/hooks/useLocalStorage";
+import { BoardContext } from "@/BoardContext";
+import { themes } from "@/themes";
+import { isPlayerCards, type PlayerCard } from "@/utils/cards";
+import { readHistory, type FinishedGame } from "@/utils/history";
+import { LETTERS, lettersIn, type Pattern } from "@/utils/letters";
+import { defaultEffects, isEffects, type EffectId } from "@/utils/effects";
+import { tracks } from "@/utils/music";
+import {
+  MIN_PAUSE,
+  defaultSound,
+  fillSound,
+  isCardMode,
+  isPause,
+  isSound,
+  type CardMode,
+  type SoundSettings,
+} from "@/utils/settings";
+import { isBallList, isPattern } from "@/utils/snapshot";
+import { setSound as applySound } from "@/utils/sound";
 
 interface AppContextProps {
   calledBalls: number[];
   setCalledBalls: (balls: number[]) => void;
+  bingoCard: Pattern;
+  setBingoCard: (card: Pattern) => void;
   enabledLetters: string[];
-  setEnabledLetters: (letters: string[]) => void;
+  title: string;
+  setTitle: (title: string) => void;
+  theme: string;
+  setTheme: (theme: string) => void;
+  /** Event date as YYYY-MM-DD, or "" for today. */
+  date: string;
+  setDate: (date: string) => void;
+  pause: number;
+  setPause: Dispatch<SetStateAction<number>>;
+  sound: SoundSettings;
+  setSound: Dispatch<SetStateAction<SoundSettings>>;
+  cardMode: CardMode;
+  setCardMode: (mode: CardMode) => void;
+  publicAddress: string;
+  setPublicAddress: (address: string) => void;
+  history: FinishedGame[];
+  setHistory: Dispatch<SetStateAction<FinishedGame[]>>;
+  /** True from Finalize until the organizer sets up a new game. */
+  live: boolean;
+  setLive: (live: boolean) => void;
+  celebrating: boolean;
+  setCelebrating: (celebrating: boolean) => void;
+  effects: EffectId[];
+  setEffects: (effects: EffectId[]) => void;
 }
+
+interface PlayerCardsContextProps {
+  playerCards: PlayerCard[];
+  setPlayerCards: Dispatch<SetStateAction<PlayerCard[]>>;
+  playerCardsSaved: boolean;
+}
+
+const emptyCard: Pattern = Object.fromEntries(
+  LETTERS.map((letter) => [letter, Array(5).fill(false)]),
+);
+
+const isString = (value: unknown) => typeof value === "string";
+const isBoolean = (value: unknown) => typeof value === "boolean";
+const isTheme = (value: unknown) => themes.some(({ id }) => id === value);
+
+const PLAYER_CARDS_KEY = "bingo-player-cards";
 
 const AppContext = createContext<AppContextProps | undefined>(undefined);
 
+const PlayerCardsContext = createContext<PlayerCardsContextProps | undefined>(
+  undefined,
+);
+
+// Separate from AppContext, so typing a player name does not re-render the game.
+const PlayerCardsProvider = ({ children }: { children: ReactNode }) => {
+  const [playerCards, setPlayerCards] = useLocalStorage<PlayerCard[]>(
+    PLAYER_CARDS_KEY,
+    [],
+    isPlayerCards,
+  );
+  const [playerCardsSaved, setPlayerCardsSaved] = useState(true);
+
+  // Runs after useLocalStorage's own effect, which ignores failed writes.
+  useEffect(() => {
+    try {
+      setPlayerCardsSaved(
+        localStorage.getItem(PLAYER_CARDS_KEY) === JSON.stringify(playerCards),
+      );
+    } catch {
+      setPlayerCardsSaved(false);
+    }
+  }, [playerCards]);
+
+  return (
+    <PlayerCardsContext.Provider
+      value={{ playerCards, setPlayerCards, playerCardsSaved }}
+    >
+      {children}
+    </PlayerCardsContext.Provider>
+  );
+};
+
 const AppProvider = ({ children }: { children: ReactNode }) => {
-  const [calledBalls, setCalledBalls] = useState<number[]>([]);
-  const [enabledLetters, setEnabledLetters] = useState<string[]>([]);
+  const [calledBalls, setCalledBalls] = useLocalStorage<number[]>(
+    "bingo-called-balls",
+    [],
+    isBallList,
+  );
+  const [bingoCard, setBingoCard] = useLocalStorage(
+    "bingo-card",
+    emptyCard,
+    isPattern,
+  );
+  const [title, setTitle] = useLocalStorage(
+    "bingo-title",
+    "New Year Bingo",
+    isString,
+  );
+  const [theme, setTheme] = useLocalStorage(
+    "bingo-theme",
+    themes[0].id,
+    isTheme,
+  );
+
+  const [date, setDate] = useLocalStorage("bingo-date", "", isString);
+  const [pause, setPause] = useLocalStorage("bingo-pause", MIN_PAUSE, isPause);
+  const [savedSound, setSound] = useLocalStorage(
+    "bingo-sound",
+    defaultSound,
+    isSound,
+  );
+  const sound = useMemo(() => fillSound(savedSound), [savedSound]);
+  const [cardMode, setCardMode] = useLocalStorage<CardMode>(
+    "bingo-card-mode",
+    "app",
+    isCardMode,
+  );
+  const [publicAddress, setPublicAddress] = useLocalStorage(
+    "bingo-public-address",
+    "",
+    isString,
+  );
+  const [savedHistory, setHistory] = useLocalStorage<FinishedGame[]>(
+    "bingo-history",
+    [],
+    Array.isArray,
+  );
+  const history = useMemo(() => readHistory(savedHistory), [savedHistory]);
+  const [live, setLive] = useLocalStorage("bingo-live", false, isBoolean);
+  const [celebrating, setCelebrating] = useState(false);
+  const [effects, setEffects] = useLocalStorage<EffectId[]>(
+    "bingo-effects",
+    defaultEffects,
+    isEffects,
+  );
+
+  const enabledLetters = useMemo(() => lettersIn(bingoCard), [bingoCard]);
+  const board = useMemo(
+    () => ({ calledBalls, bingoCard, enabledLetters }),
+    [calledBalls, bingoCard, enabledLetters],
+  );
+
+  useEffect(() => {
+    applySound(sound);
+    tracks.music.set(sound.music, sound.musicVolume);
+    tracks.celebration.set(sound.celebration, sound.celebrationVolume);
+  }, [sound]);
+
+  useEffect(() => {
+    for (const track of Object.values(tracks)) {
+      track
+        .load()
+        .catch((error) => console.warn("Could not load music", error));
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   return (
     <AppContext.Provider
       value={{
         calledBalls,
         setCalledBalls,
+        bingoCard,
+        setBingoCard,
         enabledLetters,
-        setEnabledLetters,
+        title,
+        setTitle,
+        theme,
+        setTheme,
+        date,
+        setDate,
+        pause,
+        setPause,
+        sound,
+        setSound,
+        cardMode,
+        setCardMode,
+        publicAddress,
+        setPublicAddress,
+        history,
+        setHistory,
+        live,
+        setLive,
+        celebrating,
+        setCelebrating,
+        effects,
+        setEffects,
       }}
     >
-      {children}
+      <BoardContext.Provider value={board}>
+        <PlayerCardsProvider>{children}</PlayerCardsProvider>
+      </BoardContext.Provider>
     </AppContext.Provider>
   );
 };
@@ -34,4 +237,11 @@ const useAppContext = () => {
   }
   return context;
 };
-export { useAppContext, AppProvider, AppContext };
+const usePlayerCards = () => {
+  const context = useContext(PlayerCardsContext);
+  if (!context) {
+    throw new Error("usePlayerCards must be used within an AppProvider");
+  }
+  return context;
+};
+export { useAppContext, usePlayerCards, AppProvider, AppContext };

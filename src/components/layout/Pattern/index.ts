@@ -1,1 +1,1 @@
-export { default } from "./Pattern";
+export { default } from "./PatternEditor";

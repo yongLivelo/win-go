@@ -1,67 +1,63 @@
-import { useAppContext } from "@/AppContext";
+import { useBoard } from "@/BoardContext";
 import { cn } from "@/lib/utils";
-import { useEffect, useState } from "react";
-import { Circle } from "lucide-react";
 
-export default function Pattern() {
-  const { setEnabledLetters } = useAppContext()!;
-
-  const createBingoCard = (): Record<string, boolean[]> =>
-    ["B", "I", "N", "G", "O"].reduce(
-      (acc, letter) => ({
-        ...acc,
-        [letter]: Array(5).fill(false),
-      }),
-      {} as Record<string, boolean[]>,
-    );
-
-  const [bingoCard, setbingoCard] =
-    useState<Record<string, boolean[]>>(createBingoCard);
-
-  const markPattern = (letter: string, indexMarked: number) => () => {
-    const marked = bingoCard[letter].map((state, index) => {
-      if (indexMarked === index) {
-        return !state;
-      }
-      return state;
-    });
-
-    setbingoCard({ ...bingoCard, [letter]: marked });
-  };
-
-  useEffect(() => {
-    const array = Object.keys(bingoCard).map((el) => {
-      return bingoCard[el].includes(true) ? el : "";
-    });
-    setEnabledLetters(array);
-  }, [bingoCard]);
+/** The winning pattern; its squares are buttons only when it can be changed. */
+export default function Pattern({
+  onToggle,
+}: {
+  onToggle?: (letter: string, index: number) => void;
+}) {
+  const { bingoCard } = useBoard();
+  const Square = onToggle ? "button" : "div";
 
   return (
-    <div className="flex rounded bg-slate-900 p-2">
-      {Object.keys(bingoCard).map((letter, index) => (
-        <div key={index} className="flex flex-1 flex-col">
-          <div
-            className={cn(
-              `flex aspect-square flex-1 items-center justify-center bg-slate-600 text-4xl`,
-              {
-                "bg-red-500": letter === "B",
-                "bg-yellow-500": letter === "I",
-                "bg-green-500": letter === "N",
-                "bg-blue-500": letter === "G",
-                "bg-violet-500": letter === "O",
-              },
-            )}
-          >
+    <div
+      role="group"
+      aria-label="Winning pattern"
+      className="pattern frame flex aspect-[5/6] min-h-0 gap-1 p-1.5 font-number leading-none lg:aspect-auto"
+    >
+      {Object.keys(bingoCard).map((letter) => (
+        <div
+          key={letter}
+          data-letter={letter}
+          className="flex flex-1 flex-col gap-1"
+        >
+          <div className="flex min-h-0 flex-1 items-center justify-center rounded-md bg-letter pt-[0.08em] text-[min(15vw,5rem)] text-letter-ink lg:text-[min(4.6vw,9vh)]">
             {letter}
           </div>
           {bingoCard[letter].map((state, index) => (
-            <div
+            <Square
               key={index}
-              onClick={markPattern(letter, index)}
-              className="flex aspect-square flex-1 cursor-pointer items-center justify-center border-2 border-gray-500 border-opacity-50 bg-slate-600"
+              {...(onToggle && {
+                type: "button",
+                "aria-label": `Pattern ${letter} row ${index + 1}`,
+                "aria-pressed": state,
+                onClick: () => onToggle(letter, index),
+                // A clicked square takes no focus, so Space still calls a ball.
+                onMouseDown: (event: React.MouseEvent) =>
+                  event.preventDefault(),
+              })}
+              className={cn(
+                "relative flex min-h-0 flex-1 items-center justify-center rounded-md bg-cell text-[min(8vw,2.5rem)] text-ink ring-1 ring-inset ring-ink/40 lg:text-[min(2.5vw,5vh)]",
+                onToggle &&
+                  "hover:brightness-125 focus-visible:z-10 focus-visible:outline focus-visible:outline-4 focus-visible:-outline-offset-2 focus-visible:outline-white",
+              )}
             >
-              {state ? <Circle fill="cyan" size="50%" stroke="false" /> : ""}
-            </div>
+              {state && (
+                <span className="absolute inset-0 rounded-md bg-accent duration-200 animate-in fade-in zoom-in-50">
+                  {!onToggle && (
+                    <span className="sr-only">
+                      {letter} row {index + 1}
+                    </span>
+                  )}
+                </span>
+              )}
+              {letter === "N" && index === 2 && (
+                <span className={cn("relative", state && "text-accent-ink")}>
+                  FREE
+                </span>
+              )}
+            </Square>
           ))}
         </div>
       ))}

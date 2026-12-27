@@ -1,119 +1,323 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { flushSync } from "react-dom";
+import {
+  Maximize,
+  Minimize,
+  Play,
+  QrCode,
+  RotateCcw,
+  Square,
+  Trophy,
+  WifiOff,
+} from "lucide-react";
 import { useAppContext } from "@/AppContext";
+import BingoDialog from "@/components/layout/BingoDialog";
+import Celebration from "@/components/layout/BingoDialog/Celebration";
+import Settings from "@/components/layout/Settings";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { renderBall } from "@/utils/renderBall";
+import { cn } from "@/lib/utils";
+import { drawBall } from "@/utils/drawBall";
+import useFinishGame from "@/hooks/useFinishGame";
 import useInterval from "@/hooks/useInterval";
+import { MAX_PAUSE, MIN_PAUSE } from "@/utils/settings";
+import { shortcutFor, shortcuts, type ShortcutId } from "@/utils/shortcuts";
 import { timeout } from "@/utils/timeout";
-import bingoShaker from "@/assets/bingo-shake.mp3";
+import { playCall } from "@/utils/sound";
+import ControlsDrawer from "./ControlsDrawer";
+import WinnerNotice from "./WinnerNotice";
 
-export default function BallCaller() {
-  const { calledBalls, setCalledBalls, enabledLetters } = useAppContext()!;
-  const bingoNumbers = useRef(Array.from({ length: 75 }, (_, i) => i + 1));
+export default function BallCaller({
+  shown,
+  controlsOpen,
+  setControlsOpen,
+  menuRef,
+  openLink,
+  published,
+}: {
+  shown: boolean;
+  controlsOpen: boolean;
+  setControlsOpen: (open: boolean) => void;
+  menuRef: RefObject<HTMLButtonElement>;
+  openLink: () => void;
+  /** False when the player page does not get updates. */
+  published: boolean;
+}) {
+  const {
+    calledBalls,
+    setCalledBalls,
+    enabledLetters,
+    pause,
+    setPause,
+    celebrating,
+    setCelebrating,
+  } = useAppContext();
+  const finishGame = useFinishGame();
   const [speaking, setSpeaking] = useState<boolean>(false);
-
   const [isAutoCalling, setisAutoCalling] = useState<boolean>(false);
-  const [autoCallingInterval, setAutoCallingInterval] = useState<number>(1000);
+  const [bingoView, setBingoView] = useState<"check" | "winners" | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  // Counts the arrow key presses, so each one shows the pause again.
+  const [pauseShown, setPauseShown] = useState<number>(0);
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const helpRef = useRef<HTMLHeadingElement>(null);
+
+  const hasBallsLeft = drawBall(enabledLetters, calledBalls) !== undefined;
 
   const callBall = async () => {
     if (speaking) return;
 
-    const calledBall =
-      bingoNumbers.current[
-        Math.floor(Math.random() * bingoNumbers.current.length)
-      ];
-    bingoNumbers.current.splice(bingoNumbers.current.indexOf(calledBall), 1);
-
-    if (calledBall) {
-      setCalledBalls([...calledBalls, calledBall]);
-      setSpeaking(true);
-      await playShakeAndVoice(calledBall);
-      if (isAutoCalling) await timeout(autoCallingInterval);
-      setSpeaking(false);
+    const calledBall = drawBall(enabledLetters, calledBalls);
+    if (!calledBall) {
+      setisAutoCalling(false);
+      return;
     }
-  };
 
-  const playShakeAndVoice = (calledBall: number) => {
-    return new Promise(async (resolve) => {
-      const audio = new Audio(bingoShaker);
-      await audio.play();
-      await timeout(audio.duration * 1000);
-
-      const utterance = new SpeechSynthesisUtterance(
-        renderBall(calledBall) + calledBall,
-      );
-      utterance.voice = speechSynthesis.getVoices()[0];
-      speechSynthesis.speak(utterance);
-      utterance.onend = resolve;
-    });
+    setCalledBalls([...calledBalls, calledBall]);
+    setSpeaking(true);
+    await playCall(calledBall);
+    if (isAutoCalling) await timeout(pause);
+    setSpeaking(false);
   };
 
   const resetBalls = () => {
-    if (confirm("Are you sure you want to reset the balls")) {
-      setCalledBalls([]);
-      const filteredBingoNumbers = Array.from(
-        { length: 75 },
-        (_, i) => i + 1,
-      ).filter(
-        (number) =>
-          enabledLetters.includes(renderBall(number)) &&
-          !calledBalls.includes(number),
-      );
-      bingoNumbers.current = filteredBingoNumbers;
+    if (confirm("Reset the balls? This game is saved to the history.")) {
+      finishGame();
     }
   };
 
-  useEffect(() => {
-    const filteredBingoNumbers = Array.from(
-      { length: 75 },
-      (_, i) => i + 1,
-    ).filter(
-      (number) =>
-        enabledLetters.includes(renderBall(number)) &&
-        !calledBalls.includes(number),
-    );
-    bingoNumbers.current = filteredBingoNumbers;
-  }, [enabledLetters]);
-
   useInterval(callBall, 100, isAutoCalling);
 
-  const toggleAutoCall = () => {
-    setisAutoCalling(!isAutoCalling);
+  const celebrate = () => {
+    setisAutoCalling(false);
+    setBingoView(null);
+    setCelebrating(true);
   };
 
+  const openBingo = () => {
+    setisAutoCalling(false);
+    setBingoView("check");
+  };
+
+  const closeControls = () => {
+    if (controlsRef.current?.contains(document.activeElement)) {
+      menuRef.current?.focus();
+    }
+    setControlsOpen(false);
+  };
+
+  const toggleFullscreen = () => {
+    const change = document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen();
+    change.catch((error) => console.warn("Could not go fullscreen", error));
+  };
+
+  const changePause = (change: number) => {
+    setPause((current) =>
+      Math.min(MAX_PAUSE, Math.max(MIN_PAUSE, current + change)),
+    );
+    setPauseShown((count) => count + 1);
+  };
+
+  const actions: Record<ShortcutId, () => void> = {
+    call: callBall,
+    auto: () => setisAutoCalling(!isAutoCalling),
+    bingo: openBingo,
+    controls: () => (controlsOpen ? closeControls() : setControlsOpen(true)),
+    close: closeControls,
+    longer: () => changePause(1000),
+    shorter: () => changePause(-1000),
+    fullscreen: toggleFullscreen,
+    reset: resetBalls,
+    help: () => {
+      flushSync(() => setControlsOpen(true));
+      helpRef.current?.focus();
+    },
+  };
+  // The buttons and the shortcuts share these rules.
+  const disabled = {
+    call: isAutoCalling || speaking || !hasBallsLeft,
+    auto: !isAutoCalling && !hasBallsLeft,
+    bingo: !calledBalls.length,
+    close: !controlsOpen,
+    fullscreen: !document.fullscreenEnabled,
+    reset: isAutoCalling || !calledBalls.length,
+  };
+
+  // Set up again on every render, so the keys always see the current game.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      const shortcut = shortcutFor(event, {
+        gameShown: shown,
+        typing: target.matches("input, textarea, select"),
+        dialogOpen: document.querySelector("dialog[open]") !== null,
+        onPatternSquare: target.closest(".pattern button") !== null,
+        disabled,
+      });
+      if (!shortcut) return;
+      event.preventDefault();
+      if (shortcut !== "swallow") actions[shortcut]();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(document.fullscreenElement !== null);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!pauseShown) return;
+    const id = setTimeout(() => setPauseShown(0), 2000);
+    return () => clearTimeout(id);
+  }, [pauseShown]);
+
+  let hint = "";
+  if (!enabledLetters.length) hint = "Mark a pattern on the card to start.";
+  else if (!hasBallsLeft) hint = "All balls for this pattern are called.";
+
+  const pauseText = `Auto pause: ${pause / 1000}s`;
+
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-1 gap-2">
+    <>
+      <div ref={controlsRef}>
+        <ControlsDrawer open={controlsOpen} onClose={closeControls}>
+          <Button variant="secondary" onClick={openLink}>
+            <QrCode /> Player link
+          </Button>
+          <div className="flex items-center gap-4">
+            <span className="whitespace-nowrap text-sm">{pauseText}</span>
+            <Slider
+              aria-label="Pause between auto calls"
+              max={MAX_PAUSE}
+              min={MIN_PAUSE}
+              step={1000}
+              value={[pause]}
+              onValueChange={(value) => setPause(value[0])}
+              className="cursor-pointer"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Button
+              onClick={actions.fullscreen}
+              variant="secondary"
+              className="px-2"
+              aria-pressed={isFullscreen}
+              disabled={disabled.fullscreen}
+            >
+              {isFullscreen ? <Minimize /> : <Maximize />} Fullscreen
+            </Button>
+            <Settings />
+          </div>
+          <div className="mt-1 border-t border-ink/20 pt-3 text-sm">
+            <h3
+              ref={helpRef}
+              tabIndex={-1}
+              className="mb-1 font-bold focus:outline-none"
+            >
+              Shortcut keys
+            </h3>
+            <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-0.5">
+              {shortcuts.map(({ id, label, text }) => (
+                <div key={id} className="contents">
+                  <dt>
+                    <kbd className="inline-block min-w-6 rounded border border-ink/40 px-1.5 text-center font-sans text-xs font-bold">
+                      {label}
+                    </kbd>
+                  </dt>
+                  <dd>{text}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <div className="mt-auto border-t border-ink/20 pt-4">
+            <Button
+              onClick={actions.reset}
+              variant="destructive"
+              className="w-full"
+              disabled={disabled.reset}
+            >
+              <RotateCcw /> Reset
+            </Button>
+          </div>
+        </ControlsDrawer>
+      </div>
+
+      <div className="sticky bottom-0 z-20 order-last flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-accent/50 bg-page p-2 text-sm lg:static lg:-mx-3 lg:mt-3 lg:px-3">
         <Button
-          onClick={callBall}
-          className="flex-1"
-          disabled={isAutoCalling || speaking}
+          onClick={actions.call}
+          className="min-w-28 flex-1 text-xl sm:flex-none"
+          disabled={disabled.call}
         >
           Call
         </Button>
         <Button
-          onClick={resetBalls}
-          className="flex-1"
-          disabled={isAutoCalling}
+          onClick={actions.auto}
+          variant="secondary"
+          className="min-w-28"
+          disabled={disabled.auto}
         >
-          Reset
+          {isAutoCalling ? (
+            <>
+              <Square /> Stop auto
+            </>
+          ) : (
+            <>
+              <Play /> Auto
+            </>
+          )}
         </Button>
-      </div>
-      <div className="flex flex-1 gap-2">
-        <Button onClick={toggleAutoCall} className="flex-1">
-          Auto
+        <Button
+          onClick={actions.bingo}
+          variant="secondary"
+          disabled={disabled.bingo}
+        >
+          <Trophy /> BINGO!
         </Button>
-        <div className="w-100 flex flex-1 rounded bg-blue-500 p-4">
-          <Slider
-            max={5000}
-            min={1000}
-            step={1000}
-            value={[autoCallingInterval]}
-            onValueChange={(value) => setAutoCallingInterval(value[0])}
-            className="cursor-pointer"
-          />
+        <div role="status">
+          <WinnerNotice onOpen={() => setBingoView("winners")} />
         </div>
+        {!published && (
+          <p
+            role="alert"
+            className="flex items-center gap-2 rounded-md bg-red-950 px-3 py-2 text-red-100"
+          >
+            <WifiOff className="size-4 shrink-0" aria-hidden />
+            Players are not updating
+          </p>
+        )}
+        <p role="status" className="flex items-center gap-2">
+          <span
+            aria-hidden
+            className={cn(
+              "size-2.5 rounded-full border border-ink/70",
+              isAutoCalling && "border-accent bg-accent",
+            )}
+          />
+          {pauseShown
+            ? pauseText
+            : `Auto-calling ${isAutoCalling ? "on" : "off"}`}
+          {hint && <strong className="text-title">{hint}</strong>}
+        </p>
+        {!calledBalls.length && (
+          <p className="ml-auto hidden text-ink/75 xl:block">
+            Space calls a ball, M opens the controls, ? shows all keys
+          </p>
+        )}
       </div>
-    </div>
+
+      {bingoView && (
+        <BingoDialog
+          winnersOpen={bingoView === "winners"}
+          onClose={() => setBingoView(null)}
+          onCelebrate={celebrate}
+        />
+      )}
+      {celebrating && <Celebration onClose={() => setCelebrating(false)} />}
+    </>
   );
 }

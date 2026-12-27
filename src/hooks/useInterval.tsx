@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { later } from "@/utils/timeout";
 
 function useInterval(
   callBack: () => void,
@@ -15,9 +16,16 @@ function useInterval(
     if (!shouldRun) {
       return;
     }
-    const id = setInterval(() => callBackRef.current(), interval);
+    let cancel: () => void;
+    const wait = () => {
+      cancel = later(() => {
+        wait();
+        callBackRef.current();
+      }, interval);
+    };
+    wait();
 
-    return () => clearInterval(id);
+    return () => cancel();
   }, [interval, shouldRun]);
 }
 

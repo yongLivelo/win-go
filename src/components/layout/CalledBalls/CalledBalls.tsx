@@ -4,18 +4,12 @@ import CalledCount from "./components/CalledCount";
 
 export default function CalledBalls() {
   return (
-    <>
-      <div className="flex flex-wrap gap-2">
-        <div className="flex-1">
-          <Current />
-        </div>
-        <div className="flex-1">
-          <CalledCount />
-        </div>
-        <div className="flex-[2]">
-          <Recent />
-        </div>
+    <div className="flex h-full items-center gap-4 lg:[container-type:size]">
+      <Current />
+      <div className="flex min-w-0 flex-1 flex-col gap-2 lg:gap-[5cqh]">
+        <CalledCount />
+        <Recent />
       </div>
-    </>
+    </div>
   );
 }
