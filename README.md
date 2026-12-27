@@ -262,10 +262,10 @@ Then press **Reset**. Keep the cards you printed.
    - **Their own cards:** players bring cards, and you check them yourself.
    - **Cards from this app:** players join with their phone, or you print cards, or both.
 4. **Invite players.** On the Dashboard, press **Invite players**. Everybody scans the same QR code, or you press **Copy link** and send it. They type their name, and the app gives each of them a card.
-   - You see who joined, with their card number, in that window and on the Dashboard. Press the X next to a name to remove a player.
+   - You see who joined, with their card number, in that window and on the Dashboard. Press the X next to a name to remove a player. Their phone loses the card, and they can join again.
    - Every name can be used only once. "Lola" and " lola " count as the same, so the second one must add a last name or a nickname.
    - Players can join until the first ball of a game is called. Later ones see the board, and can join after you press **Reset**.
-   - **For players without a phone:** open **Printed cards (optional)**, pick a design, type how many, and press **Create cards**. You can add names under **Cards and player names**. Press **Download PDF** and print on A4 paper at 100%. There are 4 cards on each page.
+   - **For players without a phone:** open **Printed cards (optional)**, pick a design, type how many, and press **Create cards**. You can add names under **Cards and player names**. There, each card also says whether you created it or a player joined with it on a phone, and you can delete a single card or remove its player. Press **Download PDF** and print on A4 paper at 100%. There are 4 cards on each page.
 5. **TV.** Press **Display link** on the Dashboard, then **Open the TV window**. Drag that window to the TV, click it and press F11. The same display link is for people who only watch the board and the pattern. You also find it in the game controls (key M).
 6. **Start.** When everybody has joined, press **Start the game**. The cards appear on the phones by themselves. Until then, players see that they are in and that the game has not started.
 7. **Play.** Press **Call** for one ball, or **Auto** to keep calling. A bar shows how long it takes until the next ball. Change the pause with the slider in the game controls (key M) or with ↑ and ↓, and the bar follows at once.
@@ -327,7 +327,7 @@ Anyone who has a link can use it and pass it on. The links stay the same after a
 - **The music does not start.** Browsers block sound until you click. Click anywhere in your window. If it says it cannot play the file, try an MP3.
 - **The PC went to sleep.** Wake it. The game is saved. If phones stay on "Reconnecting", start `npm run party` again, and the Funnel too if you use it. Then repeat the keep-awake step.
 - **"Win Go is already open in another window or tab".** Use the first window, or close it.
-- **Printed cards.** Never press **Delete all cards** after printing. New cards get other numbers, so the app can no longer check the printed ones.
+- **Printed cards.** Never press **Delete card** or **Delete all cards** for cards that players have on paper. New cards get other numbers, so the app can no longer check the printed ones.
 - **My cards or finished games are gone.** They are saved in one browser on one PC. Another browser, a private window, another PC or clearing the browser data starts empty. Always open <http://localhost:5173>.
 
 - **"npm" is not recognized, or command not found.** Node.js is not installed, or this window was open before you installed it. Open a new one. On Windows, use Command Prompt, not PowerShell.

@@ -1,11 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FileDown, QrCode } from "lucide-react";
+import { FileDown, Pencil, QrCode, Smartphone, Trash2 } from "lucide-react";
 import { useAppContext, usePlayerCards } from "@/AppContext";
 import { usePublished } from "@/PublisherContext";
 import CardLinkDialog from "@/components/layout/PlayerLink/CardLinkDialog";
 import JoinedPlayers from "@/components/layout/PlayerLink/JoinedPlayers";
 import { Button } from "@/components/ui/button";
 import useLocalStorage from "@/hooks/useLocalStorage";
+import useRemoveCard from "@/hooks/useRemoveCard";
 import { cardDesigns, isCardDesign } from "@/utils/cardDesigns";
 import {
   MAX_CARDS,
@@ -28,6 +29,8 @@ const CardPreview = memo(function CardPreview({
   making,
   onQr,
   qrReady,
+  opened,
+  onRemove,
 }: {
   card: PlayerCard;
   onNameChange: (id: number, name: string) => void;
@@ -35,7 +38,14 @@ const CardPreview = memo(function CardPreview({
   making: boolean;
   onQr: (id: number) => void;
   qrReady: boolean;
+  opened: boolean;
+  onRemove: (card: PlayerCard) => void;
 }) {
+  const Icon = card.token || opened ? Smartphone : Pencil;
+  let origin = "Created by you";
+  if (card.token) origin = "Joined on a phone";
+  else if (opened) origin = "Created by you, opened on a phone";
+
   return (
     <div className="rounded-xl border border-ink/20 bg-board p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -97,13 +107,28 @@ const CardPreview = memo(function CardPreview({
           }),
         )}
       </div>
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <p className="flex min-w-0 items-center gap-2 text-ink/80">
+          <Icon aria-hidden className="size-5 shrink-0" />
+          {origin}
+        </p>
+        <Button
+          variant="destructive"
+          className="px-3"
+          aria-label={`${card.token ? "Remove player" : "Delete card"} ${card.id}`}
+          onClick={() => onRemove(card)}
+        >
+          <Trash2 aria-hidden /> {card.token ? "Remove player" : "Delete card"}
+        </Button>
+      </div>
     </div>
   );
 });
 
 export default function Cards() {
   const { title } = useAppContext();
-  const { links } = usePublished();
+  const { links, opened } = usePublished();
+  const removeCard = useRemoveCard();
   const { playerCards, setPlayerCards, playerCardsSaved } = usePlayerCards();
   const printed = playerCards.filter(({ token }) => !token);
   const remaining = Math.max(0, MAX_CARDS - playerCards.length);
@@ -311,6 +336,8 @@ export default function Cards() {
                   making={making}
                   onQr={setQrId}
                   qrReady={Boolean(links[card.id])}
+                  opened={opened.includes(card.id)}
+                  onRemove={removeCard}
                 />
               ))}
             </div>

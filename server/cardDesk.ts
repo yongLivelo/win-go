@@ -21,6 +21,7 @@ export const createCardDesk = (key: string) => {
   /** Names by token, until the organizer's browser has made their cards. */
   const joined = new Map<string, string>();
   const reports = new Map<string, Omit<Report, "id">>();
+  const opened = new Set<string>();
 
   /** Made from the squares too, so an old link never opens a new card. */
   const tokenOf = ({ id, grid, token }: PlayerCard) =>
@@ -78,6 +79,12 @@ export const createCardDesk = (key: string) => {
       const { id, name, grid } = card;
       return { id, name, grid, report: reports.get(token)?.status ?? null };
     },
+    markOpened: (token: string) => void opened.add(token),
+    /** The numbers of the cards that a phone asked for. */
+    opened: () =>
+      Array.from(cards).flatMap(([token, { id }]) =>
+        opened.has(token) ? [id] : [],
+      ),
     /** One per card. After a rejection the player can report again. */
     report: (token: string, calls: number) => {
       const last = reports.get(token);

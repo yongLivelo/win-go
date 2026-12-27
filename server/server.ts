@@ -288,6 +288,7 @@ export const createPlayerServer = ({
         }
         desk.report(token, game.calledBalls.length);
       }
+      desk.markOpened(token);
       return sendJson(res, desk.find(token));
     }
     if (name === "state") {
@@ -476,6 +477,7 @@ export const createOrganizerServer = ({
       cards: desk.version(),
       reports: desk.reports(),
       joined: desk.joined(),
+      opened: desk.opened(),
     });
   };
 

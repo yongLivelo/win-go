@@ -10,6 +10,8 @@ export interface Published {
   takeOver: () => Promise<boolean>;
   /** The secret part of each card's link. Empty until the server has the cards. */
   links: Record<number, string>;
+  /** The numbers of the cards that are or were open on a phone. */
+  opened: number[];
   /** BINGO! reports from phones, oldest first. */
   reports: Report[];
   decide: (decision: Decision) => Promise<boolean>;

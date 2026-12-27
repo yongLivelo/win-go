@@ -391,6 +391,12 @@ test("a card opens only with its own link", async () => {
     report: null,
   });
   assert.equal((await openCard("0".repeat(32))).status, 404);
+  // The organizer sees which cards are on a phone, until the card is deleted.
+  const opened = async () => JSON.parse((await post(snapshot)).body).opened;
+  assert.deepEqual(await opened(), [2]);
+  await sendTo("/api/cards", [cards[0]]);
+  assert.equal((await openCard(links[2])).status, 404);
+  assert.deepEqual(await opened(), []);
   const wrongCode = await ask(player, `/wrong/card/${links[1]}`);
   assert.equal(wrongCode.status, 404);
 

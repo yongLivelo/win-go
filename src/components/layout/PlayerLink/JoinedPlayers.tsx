@@ -1,17 +1,13 @@
 import { X } from "lucide-react";
 import { usePlayerCards } from "@/AppContext";
-import { formatCardNumber, type PlayerCard } from "@/utils/cards";
+import useRemoveCard from "@/hooks/useRemoveCard";
+import { formatCardNumber } from "@/utils/cards";
 
 /** Everybody who joined with the invite link, newest first. */
 export default function JoinedPlayers() {
-  const { playerCards, setPlayerCards } = usePlayerCards();
+  const { playerCards } = usePlayerCards();
+  const remove = useRemoveCard();
   const joined = playerCards.filter(({ token }) => token).reverse();
-
-  const remove = ({ id, name }: PlayerCard) => {
-    if (confirm(`Remove ${name}? Their phone loses the card.`)) {
-      setPlayerCards((cards) => cards.filter((card) => card.id !== id));
-    }
-  };
 
   return (
     <div>
@@ -38,6 +34,7 @@ export default function JoinedPlayers() {
             <button
               type="button"
               aria-label={`Remove ${card.name}`}
+              title={`Remove ${card.name}`}
               onClick={() => remove(card)}
               className="flex size-11 items-center justify-center rounded-md hover:bg-red-950 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
             >

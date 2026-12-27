@@ -41,6 +41,7 @@ export default function usePublisher(): Published {
   const [state, setState] = useState<PublishState>("ok");
   const [links, setLinks] = useState<Published["links"]>({});
   const [reports, setReports] = useState<Report[]>([]);
+  const [opened, setOpened] = useState<number[]>([]);
   const hadControl = useRef(false);
   const silent = useRef(false);
   const sending = useRef(false);
@@ -110,6 +111,9 @@ export default function usePublisher(): Published {
               ? last
               : answer.reports,
           );
+          setOpened((last) =>
+            String(last) === String(answer.opened) ? last : answer.opened,
+          );
           if (answer.joined.length) {
             setPlayerCards((cards) => addPlayers(cards, answer.joined));
           }
@@ -162,7 +166,7 @@ export default function usePublisher(): Published {
   );
 
   return useMemo(
-    () => ({ state, takeOver, links, reports, decide }),
-    [state, takeOver, links, reports, decide],
+    () => ({ state, takeOver, links, opened, reports, decide }),
+    [state, takeOver, links, opened, reports, decide],
   );
 }
