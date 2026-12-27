@@ -67,11 +67,8 @@ export default function CardGame({
   );
 
   const press = (id: number, number: number) => {
-    const called = calledBalls.includes(number);
-    say(
-      called ? "" : `${renderBall(number)} ${number} has not been called yet.`,
-    );
-    if (called) toggleMark(id, number);
+    say("");
+    toggleMark(id, number);
   };
 
   const callBingo = async () => {
@@ -129,7 +126,7 @@ export default function CardGame({
   const Icon = !said && status && icons[status];
   const last = calledBalls[calls - 1];
   // The big ball is out of view while a player looks at a lower card.
-  const help = `${several && last ? `Last ball: ${renderBall(last)} ${last}. ` : ""}Tap a called number to mark it.`;
+  const help = `${several && last ? `Last ball: ${renderBall(last)} ${last}. ` : ""}Tap a number to mark it.`;
 
   const tab = (id: typeof page, label: ReactNode) => (
     <Button
