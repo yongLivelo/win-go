@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppContext, usePlayerCards } from "@/AppContext";
 import type { Published, PublishState } from "@/PublisherContext";
 import useInterval from "@/hooks/useInterval";
-import { addPlayers } from "@/utils/cards";
+import { countClose, dealCards } from "@/utils/cards";
 import { later } from "@/utils/timeout";
 import type { Decision, Report } from "@/utils/reports";
 import { session, takeControl } from "@/utils/session";
-import { MAX_TITLE, type Snapshot } from "@/utils/snapshot";
+import { MAX_PRIZE, MAX_TITLE, type Snapshot } from "@/utils/snapshot";
 
 const RESEND = 2000;
 const NOTHING_SENT = { cards: "", version: "" };
@@ -36,6 +36,9 @@ export default function usePublisher(): Published {
     effects,
     round,
     cardMode,
+    cardsEach,
+    prize,
+    suspense,
   } = useAppContext();
   const { playerCards, setPlayerCards } = usePlayerCards();
   const [state, setState] = useState<PublishState>("ok");
@@ -48,6 +51,13 @@ export default function usePublisher(): Published {
   const waiting = useRef(false);
   const onServer = useRef(NOTHING_SENT);
 
+  const close = useMemo(
+    () =>
+      live && suspense && cardMode === "app"
+        ? countClose(playerCards, bingoCard, calledBalls)
+        : null,
+    [live, suspense, cardMode, playerCards, bingoCard, calledBalls],
+  );
   const snapshot = useMemo(
     () =>
       JSON.stringify({
@@ -60,6 +70,8 @@ export default function usePublisher(): Published {
         effects,
         round,
         joinable: cardMode === "app",
+        prize: prize.trim().slice(0, MAX_PRIZE),
+        close,
       } satisfies Snapshot),
     [
       title,
@@ -71,13 +83,15 @@ export default function usePublisher(): Published {
       effects,
       round,
       cardMode,
+      prize,
+      close,
     ],
   );
   const cards = useMemo(
     () => JSON.stringify(cardMode === "app" ? playerCards : []),
     [cardMode, playerCards],
   );
-  const latest = useRef({ snapshot, cards });
+  const latest = useRef({ snapshot, cards, cardsEach });
 
   // One request at a time, so an old snapshot never arrives after a new one.
   const send = useCallback(async () => {
@@ -115,7 +129,9 @@ export default function usePublisher(): Published {
             String(last) === String(answer.opened) ? last : answer.opened,
           );
           if (answer.joined.length) {
-            setPlayerCards((cards) => addPlayers(cards, answer.joined));
+            setPlayerCards((cards) =>
+              dealCards(cards, answer.joined, latest.current.cardsEach),
+            );
           }
           const { version } = onServer.current;
           if (cards !== onServer.current.cards || answer.cards !== version) {
@@ -134,9 +150,9 @@ export default function usePublisher(): Published {
   }, [setPlayerCards]);
 
   useEffect(() => {
-    latest.current = { snapshot, cards };
+    latest.current = { snapshot, cards, cardsEach };
     void send();
-  }, [snapshot, cards, send]);
+  }, [snapshot, cards, cardsEach, send]);
   useInterval(send, RESEND, true);
 
   const takeOver = useCallback(async () => {
@@ -166,7 +182,7 @@ export default function usePublisher(): Published {
   );
 
   return useMemo(
-    () => ({ state, takeOver, links, opened, reports, decide }),
-    [state, takeOver, links, opened, reports, decide],
+    () => ({ state, takeOver, links, opened, close, reports, decide }),
+    [state, takeOver, links, opened, close, reports, decide],
   );
 }

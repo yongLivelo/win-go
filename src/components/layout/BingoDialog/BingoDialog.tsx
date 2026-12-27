@@ -10,6 +10,7 @@ import {
   verifyCard,
   winningCards,
   type PlayerCard,
+  type Square,
 } from "@/utils/cards";
 import { LETTERS } from "@/utils/letters";
 import { renderBall } from "@/utils/renderBall";
@@ -18,11 +19,12 @@ import Reports from "./Reports";
 function CardPreview({
   card,
   calledBalls,
-  pattern,
+  squares,
 }: {
   card: PlayerCard;
   calledBalls: number[];
-  pattern: Record<string, boolean[]>;
+  /** The squares that count. */
+  squares: Square[];
 }) {
   return (
     <div className="mx-auto w-72">
@@ -43,7 +45,7 @@ function CardPreview({
           LETTERS.map((letter, col) => {
             const free = col === 2 && row === 2;
             const n = card.grid[col][row];
-            const marked = !!pattern[letter]?.[row];
+            const marked = squares.some(([c, r]) => c === col && r === row);
             const called = free || calledBalls.includes(n);
             return (
               <div
@@ -53,7 +55,7 @@ function CardPreview({
                   called ? "bg-accent text-accent-ink" : "bg-cell text-ink",
                   marked ? "ring-[3px] ring-inset ring-white" : "",
                 ].join(" ")}
-                title={marked ? "In pattern" : undefined}
+                title={marked ? "Needed" : undefined}
               >
                 {free ? "FREE" : n}
               </div>
@@ -62,7 +64,7 @@ function CardPreview({
         )}
       </div>
       <div className="mt-2 text-center text-sm text-ink/80">
-        Filled: called. White ring: in the pattern.
+        Filled: called. White ring: needed to win.
       </div>
     </div>
   );
@@ -254,7 +256,7 @@ export default function BingoDialog({
                 <CardPreview
                   card={selectedCard}
                   calledBalls={calledBalls}
-                  pattern={bingoCard}
+                  squares={"squares" in result ? result.squares : []}
                 />
               </div>
             )}

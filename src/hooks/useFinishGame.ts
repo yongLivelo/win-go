@@ -13,6 +13,7 @@ export default function useFinishGame() {
         title: app.title,
         date: app.date || today(),
         pattern: app.bingoCard,
+        prize: app.prize.trim(),
         calledBalls: app.calledBalls,
         cards: app.cardMode === "app" ? playerCards : null,
       }),

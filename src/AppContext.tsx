@@ -14,14 +14,16 @@ import { BoardContext } from "@/BoardContext";
 import { themes } from "@/themes";
 import { isPlayerCards, type PlayerCard } from "@/utils/cards";
 import { readHistory, type FinishedGame } from "@/utils/history";
-import { LETTERS, lettersIn, type Pattern } from "@/utils/letters";
+import { lettersIn, type Pattern } from "@/utils/letters";
 import { defaultEffects, isEffects, type EffectId } from "@/utils/effects";
 import { setInGame, tracks } from "@/utils/music";
+import { emptyPattern } from "@/utils/patterns";
 import {
   MIN_PAUSE,
   defaultSound,
   fillSound,
   isCardMode,
+  isCardsEach,
   isPause,
   isSound,
   type CardMode,
@@ -49,6 +51,15 @@ interface AppContextProps {
   setSound: Dispatch<SetStateAction<SoundSettings>>;
   cardMode: CardMode;
   setCardMode: (mode: CardMode) => void;
+  /** How many cards each player who joins gets. */
+  cardsEach: number;
+  setCardsEach: (count: number) => void;
+  /** What the next game is played for, or "". */
+  prize: string;
+  setPrize: (prize: string) => void;
+  /** Whether everybody sees how many players are close to BINGO!. */
+  suspense: boolean;
+  setSuspense: (shown: boolean) => void;
   publicAddress: string;
   setPublicAddress: (address: string) => void;
   history: FinishedGame[];
@@ -71,10 +82,6 @@ interface PlayerCardsContextProps {
   setPlayerCards: Dispatch<SetStateAction<PlayerCard[]>>;
   playerCardsSaved: boolean;
 }
-
-const emptyCard: Pattern = Object.fromEntries(
-  LETTERS.map((letter) => [letter, Array(5).fill(false)]),
-);
 
 const isString = (value: unknown) => typeof value === "string";
 const isBoolean = (value: unknown) => typeof value === "boolean";
@@ -123,9 +130,9 @@ const AppProvider = ({ children }: { children: ReactNode }) => {
     [],
     isBallList,
   );
-  const [bingoCard, setBingoCard] = useLocalStorage(
+  const [bingoCard, setBingoCard] = useLocalStorage<Pattern>(
     "bingo-card",
-    emptyCard,
+    emptyPattern,
     isPattern,
   );
   const [title, setTitle] = useLocalStorage(
@@ -151,6 +158,17 @@ const AppProvider = ({ children }: { children: ReactNode }) => {
     "bingo-card-mode",
     "app",
     isCardMode,
+  );
+  const [cardsEach, setCardsEach] = useLocalStorage(
+    "bingo-cards-each",
+    1,
+    isCardsEach,
+  );
+  const [prize, setPrize] = useLocalStorage("bingo-prize", "", isString);
+  const [suspense, setSuspense] = useLocalStorage(
+    "bingo-suspense",
+    true,
+    isBoolean,
   );
   const [publicAddress, setPublicAddress] = useLocalStorage(
     "bingo-public-address",
@@ -218,6 +236,12 @@ const AppProvider = ({ children }: { children: ReactNode }) => {
         setSound,
         cardMode,
         setCardMode,
+        cardsEach,
+        setCardsEach,
+        prize,
+        setPrize,
+        suspense,
+        setSuspense,
         publicAddress,
         setPublicAddress,
         history,

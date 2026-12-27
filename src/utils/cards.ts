@@ -2,13 +2,18 @@ import { LETTERS, type Pattern } from "./letters.ts";
 
 export const MAX_CARDS = 500;
 export const MAX_NAME = 40;
+/** The most cards one phone can play at once. */
+export const MAX_EACH = 4;
 
 export type PlayerCard = {
   id: number;
   name: string;
   /** 5 columns (B,I,N,G,O), each 5 rows top-to-bottom. Center [2][2] is 0 = FREE. */
   grid: number[][];
-  /** Only for players who joined with the invite link: the secret of their phone. */
+  /**
+   * Only for players who joined with the invite link: the secret of their phone,
+   * the same on all their cards.
+   */
   token?: string;
 };
 
@@ -27,10 +32,24 @@ export const cleanName = (name: string) =>
 export const isSameName = (a: string, b: string) =>
   cleanName(a).toLowerCase() === cleanName(b).toLowerCase();
 
+/** Column and row, both from 0. */
+export type Square = [col: number, row: number];
+
+/** `squares` is the pattern, or with "any line" the first or closest line. */
 export type VerifyResult =
-  | { status: "won"; callNumber: number; ball: number }
-  | { status: "not-won"; missing: number[] }
+  | { status: "won"; callNumber: number; ball: number; squares: Square[] }
+  | { status: "not-won"; missing: number[]; squares: Square[] }
   | { status: "no-pattern" };
+
+const FIVE = [0, 1, 2, 3, 4];
+
+/** The 5 rows, the 5 columns and the 2 diagonals. */
+export const LINES: Square[][] = [
+  ...FIVE.map((row) => FIVE.map((col): Square => [col, row])),
+  ...FIVE.map((col) => FIVE.map((row): Square => [col, row])),
+  FIVE.map((i): Square => [i, i]),
+  FIVE.map((i): Square => [i, 4 - i]),
+];
 
 const COL_MIN = [1, 16, 31, 46, 61];
 
@@ -91,17 +110,49 @@ export function generateCards(
 export const nextCardId = (cards: PlayerCard[]) =>
   Math.max(0, ...cards.map(({ id }) => id)) + 1;
 
-/** Makes a card for everybody who joined and does not have one yet. */
-export function addPlayers(
+/** Everybody who joined with the invite link, with the numbers of their cards. */
+export function playersIn(cards: PlayerCard[]) {
+  const players = new Map<
+    string,
+    { token: string; name: string; ids: number[] }
+  >();
+  for (const { id, name, token } of cards) {
+    if (!token) continue;
+    const player = players.get(token);
+    if (player) player.ids.push(id);
+    else players.set(token, { token, name, ids: [id] });
+  }
+  return [...players.values()];
+}
+
+/** Gives each of these players `each` cards, and takes the extra ones away. */
+export function dealCards(
   cards: PlayerCard[],
-  joined: { token: string; name: string }[],
+  players: { token: string; name: string }[],
+  each: number,
 ): PlayerCard[] {
-  const players = joined.filter(
-    ({ token }) => !cards.some((card) => card.token === token),
+  const had = new Map(playersIn(cards).map(({ token, ids }) => [token, ids]));
+  const kept = cards.filter(
+    ({ id, token }) => !token || had.get(token)!.indexOf(id) < each,
   );
-  if (!players.length) return cards;
-  const made = generateCards(players.length, nextCardId(cards), cards);
-  return [...cards, ...made.map((card, i) => ({ ...card, ...players[i] }))];
+  // When there is not enough room for all, everybody gets a first card before
+  // anybody gets a second one.
+  const missing = Array.from({ length: each }, (_, count) =>
+    players.filter(({ token }) => (had.get(token)?.length ?? 0) <= count),
+  )
+    .flat()
+    .slice(0, MAX_CARDS - kept.length)
+    .sort((a, b) => players.indexOf(a) - players.indexOf(b));
+  if (!missing.length) return kept.length === cards.length ? cards : kept;
+  const made = generateCards(missing.length, nextCardId(cards), kept);
+  return [
+    ...kept,
+    ...made.map((card, i) => ({
+      ...card,
+      name: missing[i].name,
+      token: missing[i].token,
+    })),
+  ];
 }
 
 export function isPlayerCards(value: unknown): value is PlayerCard[] {
@@ -147,46 +198,86 @@ export function cardNumberAt(
   return card.grid[col][row];
 }
 
-function requiredNumbers(card: PlayerCard, pattern: Pattern): number[] {
-  const needed: number[] = [];
-  for (let col = 0; col < 5; col++) {
-    const letter = LETTERS[col];
-    const marks = pattern[letter];
-    if (!Array.isArray(marks)) continue;
-    for (let row = 0; row < 5; row++) {
-      if (!marks[row]) continue;
-      if (isFree(col, row)) continue; // free always counts, not a number to call
-      needed.push(card.grid[col][row]);
-    }
-  }
-  return needed;
-}
-
 export function hasMarkedSquares(pattern: Pattern): boolean {
   return LETTERS.some((letter) => pattern[letter]?.some(Boolean));
 }
+
+/** Every way to win; one that is complete is enough. */
+const waysToWin = (pattern: Pattern): Square[][] =>
+  pattern.anyLine
+    ? LINES
+    : [
+        LETTERS.flatMap((letter, col) =>
+          FIVE.filter((row) => pattern[letter]?.[row]).map(
+            (row): Square => [col, row],
+          ),
+        ),
+      ];
+
+/** Lower is better: the earliest win, then the fewest missing numbers. */
+const distance = (result: VerifyResult) => {
+  if (result.status === "won") return result.callNumber;
+  return result.status === "not-won" ? 100 + result.missing.length : Infinity;
+};
 
 export function verifyCard(
   card: PlayerCard,
   pattern: Pattern,
   calledBalls: number[],
 ): VerifyResult {
-  const needed = requiredNumbers(card, pattern);
-  if (needed.length === 0) return { status: "no-pattern" };
-  let lastIndex = -1;
-  const missing: number[] = [];
-  for (const n of needed) {
-    const idx = calledBalls.indexOf(n);
-    if (idx === -1) missing.push(n);
-    else if (idx > lastIndex) lastIndex = idx;
+  let best: VerifyResult = { status: "no-pattern" };
+  for (const squares of waysToWin(pattern)) {
+    // The free center always counts and is not a number to call.
+    const needed = squares
+      .filter(([col, row]) => !isFree(col, row))
+      .map(([col, row]) => card.grid[col][row]);
+    if (!needed.length) continue;
+    const missing = needed.filter((number) => !calledBalls.includes(number));
+    const last = Math.max(...needed.map((n) => calledBalls.indexOf(n)));
+    const result: VerifyResult = missing.length
+      ? { status: "not-won", missing, squares }
+      : {
+          status: "won",
+          callNumber: last + 1,
+          ball: calledBalls[last],
+          squares,
+        };
+    if (distance(result) < distance(best)) best = result;
   }
-  if (missing.length > 0) return { status: "not-won", missing };
-  return {
-    status: "won",
-    callNumber: lastIndex + 1,
-    ball: calledBalls[lastIndex],
-  };
+  return best;
 }
+
+/** The card that has won, or else the one with the fewest missing numbers. */
+export const closestCard = (
+  cards: PlayerCard[],
+  pattern: Pattern,
+  calledBalls: number[],
+) => {
+  const far = (card: PlayerCard) =>
+    distance(verifyCard(card, pattern, calledBalls));
+  return cards.reduce((best, card) => (far(card) < far(best) ? card : best));
+};
+
+/**
+ * How many players need one more number, or none. Those who need none stay in,
+ * so the count never drops and gives away that somebody has won.
+ */
+export const countClose = (
+  cards: PlayerCard[],
+  pattern: Pattern,
+  calledBalls: number[],
+) =>
+  new Set(
+    cards
+      .filter((card) => {
+        const result = verifyCard(card, pattern, calledBalls);
+        return (
+          result.status === "won" ||
+          (result.status === "not-won" && result.missing.length === 1)
+        );
+      })
+      .map(({ id, token }) => token ?? id),
+  ).size;
 
 export function winningCards(
   cards: PlayerCard[],

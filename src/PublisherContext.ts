@@ -12,6 +12,8 @@ export interface Published {
   links: Record<number, string>;
   /** The numbers of the cards that are or were open on a phone. */
   opened: number[];
+  /** How many players are close to BINGO!, or null when that is not shown. */
+  close: number | null;
   /** BINGO! reports from phones, oldest first. */
   reports: Report[];
   decide: (decision: Decision) => Promise<boolean>;

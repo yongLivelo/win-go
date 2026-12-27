@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { addGame, patternText, readHistory } from "./history.ts";
+import { emptyPattern, presets } from "./patterns.ts";
 
 const none = [false, false, false, false, false];
 const pattern = {
@@ -22,11 +23,18 @@ const cards = [
   { id: 2, name: "", grid: grid(9) },
   { id: 3, name: "Luis", grid: grid(15) },
 ];
-const game = { title: "Party", date: "2026-12-31", pattern, cards };
+const game = {
+  prize: "Ham",
+  title: "Party",
+  date: "2026-12-31",
+  pattern,
+  cards,
+};
 
 test("a finished game keeps its calls and winners, earliest first", () => {
   const [saved] = addGame([], { ...game, calledBalls: [2, 9, 70, 1] });
   assert.equal(saved.calls, 4);
+  assert.equal(saved.prize, "Ham");
   assert.deepEqual(saved.winners, [
     { id: 2, name: "", callNumber: 2, ball: 9 },
     { id: 1, name: "Ana", callNumber: 4, ball: 1 },
@@ -55,6 +63,10 @@ test("saved history survives a reload and drops only broken entries", () => {
   assert.deepEqual(readHistory("broken"), []);
 });
 
-test("patternText lists the marked squares", () => {
+test("patternText names the usual patterns and lists other squares", () => {
+  for (const { name, pattern } of presets) {
+    assert.equal(patternText(JSON.parse(JSON.stringify(pattern))), name);
+  }
+  assert.equal(patternText(emptyPattern), "None");
   assert.equal(patternText(pattern), "B1, B2");
 });

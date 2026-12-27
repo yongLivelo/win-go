@@ -282,11 +282,15 @@ export const createPlayerServer = ({
       if (desk.isWaiting(token)) return send(res, 503, "Not ready\n");
       if (!desk.find(token)) return notFound(res);
       if (action === "bingo") {
-        const round = new URLSearchParams(query).get("round");
+        const asked = new URLSearchParams(query);
+        const round = asked.get("round");
         if (round !== String(game.round) || !game.calledBalls.length) {
           return send(res, 409, "Not this game\n");
         }
-        desk.report(token, game.calledBalls.length);
+        const id = Number(asked.get("card"));
+        if (!desk.report(token, id, game.calledBalls.length)) {
+          return notFound(res);
+        }
       }
       desk.markOpened(token);
       return sendJson(res, desk.find(token));

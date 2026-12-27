@@ -10,10 +10,13 @@ import useRemoveCard from "@/hooks/useRemoveCard";
 import { cardDesigns, isCardDesign } from "@/utils/cardDesigns";
 import {
   MAX_CARDS,
+  MAX_EACH,
   MAX_NAME,
+  dealCards,
   formatCardNumber,
   generateCards,
   nextCardId,
+  playersIn,
   type PlayerCard,
 } from "@/utils/cards";
 import { LETTERS } from "@/utils/letters";
@@ -126,11 +129,12 @@ const CardPreview = memo(function CardPreview({
 });
 
 export default function Cards() {
-  const { title } = useAppContext();
+  const { title, cardsEach, setCardsEach, calledBalls } = useAppContext();
   const { links, opened } = usePublished();
   const removeCard = useRemoveCard();
   const { playerCards, setPlayerCards, playerCardsSaved } = usePlayerCards();
   const printed = playerCards.filter(({ token }) => !token);
+  const players = playersIn(playerCards);
   const remaining = Math.max(0, MAX_CARDS - playerCards.length);
   const [count, setCount] = useState(10);
   const [query, setQuery] = useState("");
@@ -198,9 +202,13 @@ export default function Cards() {
   // Stable callbacks, so typing a name re-renders one card and not all 500.
   const updateName = useCallback(
     (id: number, name: string) =>
-      setPlayerCards((cards) =>
-        cards.map((c) => (c.id === id ? { ...c, name } : c)),
-      ),
+      setPlayerCards((cards) => {
+        // All cards of one player have the same name.
+        const token = cards.find((c) => c.id === id)?.token;
+        return cards.map((c) =>
+          c.id === id || (token && c.token === token) ? { ...c, name } : c,
+        );
+      }),
     [setPlayerCards],
   );
 
@@ -241,9 +249,46 @@ export default function Cards() {
         <h3 className="text-lg font-bold">Players on phones</h3>
         <p className="text-ink/80">
           Press <strong>Invite players</strong> below. Everybody opens the same
-          link, types a name and gets a card. They can join before you start,
-          and between games until the first ball.
+          link, types a name and gets their cards. They can join before you
+          start, and between games until the first ball.
         </p>
+        <fieldset
+          disabled={calledBalls.length > 0}
+          className="flex flex-wrap items-center gap-x-4 gap-y-2 disabled:opacity-60"
+        >
+          <legend className="sr-only">Cards for each player</legend>
+          <span aria-hidden className="font-bold">
+            Cards for each player
+          </span>
+          <span className="flex gap-2">
+            {Array.from({ length: MAX_EACH }, (_, i) => i + 1).map((each) => (
+              <label
+                key={each}
+                className="flex h-11 min-w-12 cursor-pointer items-center justify-center rounded-md border-2 border-transparent bg-cell px-3 font-bold outline-2 outline-offset-2 outline-white has-[:checked]:border-accent has-[:checked]:text-title has-[:focus-visible]:outline"
+              >
+                <input
+                  type="radio"
+                  name="cards-each"
+                  className="sr-only"
+                  checked={cardsEach === each}
+                  disabled={printed.length + players.length * each > MAX_CARDS}
+                  onChange={() => {
+                    setCardsEach(each);
+                    setPlayerCards((cards) =>
+                      dealCards(cards, playersIn(cards), each),
+                    );
+                  }}
+                />
+                {each}
+              </label>
+            ))}
+          </span>
+          <span className="text-ink/80">
+            {calledBalls.length > 0
+              ? "You can change this between games."
+              : "Also for players who already joined."}
+          </span>
+        </fieldset>
         <JoinedPlayers />
       </section>
       <div>

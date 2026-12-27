@@ -256,17 +256,21 @@ Then press **Reset**. Keep the cards you printed.
 ## Party night
 
 1. **Start.** Connect the TV as a second screen (extend, not duplicate). Start Win Go and open <http://localhost:5173>.
-2. **Set up the event** on the Dashboard: title, date, theme, winning pattern, and sound. There is built-in music **while playing**, which starts with the game and gets quieter while a ball is called, and **while celebrating**. Press **Use my own** to choose your own file, or untick **Music** or **BINGO! music** for silence. When you press **Celebrate**, the BINGO! music starts from its beginning and the other pauses, until you press **Back to the Dashboard**. Both play only on your PC.
+2. **Set up the event** on the Dashboard: title, date, the prize of the next game if there is one, theme, winning pattern, and sound. There is built-in music **while playing**, which starts with the game and gets quieter while a ball is called, and **while celebrating**. Press **Use my own** to choose your own file, or untick **Music** or **BINGO! music** for silence. When you press **Celebrate**, the BINGO! music starts from its beginning and the other pauses, until you press **Back to the Dashboard**. Both play only on your PC.
+   - **Winning pattern:** press **Any line**, **Four corners**, **X** or **Full card**, or mark your own squares. With **Any line**, any full row, column or diagonal wins, and the free center counts. The TV and the phones then show the lines one after the other.
+   - **Prize:** everybody sees "Playing for: ..." during the game, and the prize next to the winners when you celebrate. It stays until you change it, so check it before every game.
    - **Celebration:** mix confetti, fireworks, balloons, streamers, golden rain, party lights, party horns, a drum roll and cheering. Press **Try it** to see and hear your mix. Players do not see this preview. The **Effects** slider sets how loud the effects are on your PC.
 3. **Choose the cards.**
    - **Their own cards:** players bring cards, and you check them yourself.
    - **Cards from this app:** players join with their phone, or you print cards, or both.
 4. **Invite players.** On the Dashboard, press **Invite players**. Everybody scans the same QR code, or you press **Copy link** and send it. They type their name, and the app gives each of them a card.
-   - You see who joined, with their card number, in that window and on the Dashboard. Press the X next to a name to remove a player. Their phone loses the card, and they can join again.
+   - **More cards for everybody:** under **Players on phones**, set **Cards for each player** to 2, 3 or 4. Players who already joined get the same number. You can change it until the first ball, and between games.
+   - You see who joined, with their card numbers, in that window and on the Dashboard. Press the X next to a name to remove a player. Their phone loses every card, and they can join again.
    - Every name can be used only once. "Lola" and " lola " count as the same, so the second one must add a last name or a nickname.
    - Players can join until the first ball of a game is called. Later ones see the board, and can join after you press **Reset**.
    - **For players without a phone:** open **Printed cards (optional)**, pick a design, type how many, and press **Create cards**. You can add names under **Cards and player names**. There, each card also says whether you created it or a player joined with it on a phone, and you can delete a single card or remove its player. Press **Download PDF** and print on A4 paper at 100%. There are 4 cards on each page.
 5. **TV.** Press **Display link** on the Dashboard, then **Open the TV window**. Drag that window to the TV, click it and press F11. The same display link is for people who only watch the board and the pattern. You also find it in the game controls (key M).
+   - Everybody also sees a line such as "3 players are close to BINGO!". It counts players who need one more number, or none, so it never tells that somebody has already won, and it has no names. Printed cards count too, also the ones nobody uses. To hide it, untick **Show how many players are close to BINGO!** under **TV and links**.
 6. **Start.** When everybody has joined, press **Start the game**. The cards appear on the phones by themselves. Until then, players see that they are in and that the game has not started.
 7. **Play.** Press **Call** for one ball, or **Auto** to keep calling. A bar shows how long it takes until the next ball. Change the pause with the slider in the game controls (key M) or with ↑ and ↓, and the bar follows at once.
 8. **Check a winner.** Press **BINGO!**.
@@ -280,9 +284,9 @@ Then press **Reset**. Keep the cards you printed.
 For players who opened the invite link. It works best when the phone is upright.
 
 1. **Join.** Type your name and press **Join**. Keep the page open: your card appears when the game starts.
-2. **Mark.** Tap a number on your card after it was called. Tap it again to remove the mark. A number that was not called yet cannot be marked.
+2. **Mark.** Tap a number on your card after it was called. Tap it again to remove the mark. A number that was not called yet cannot be marked. With several cards, one tap marks the number on all of them. Scroll down to see them all.
 3. **Look.** Press **Board and pattern** to see all called numbers and the pattern you need. Press **My card** to go back.
-4. **Win.** When your marks fill the pattern, press **BINGO!**. The organizer checks your card, and the answer appears on your phone. If your marks do not fill the pattern yet, the app asks you to press it again.
+4. **Win.** When your marks fill the pattern, press **BINGO!**. The organizer checks your card, and the answer appears on your phone. If your marks do not fill the pattern yet, the app asks you to press it again. With several cards, it sends the card that is full.
 
 Your card and marks stay after a refresh. You keep the same card in the next game, without the marks.
 
@@ -305,9 +309,9 @@ They work on the Game screen.
 
 ## What players can see
 
-They **can** see the title, theme, winning pattern, called balls, and a full-screen BINGO! with your effects when you press Celebrate. While that is open, they also see the names and card numbers of the winners. To show only the card number, leave the name of a printed card empty.
+They **can** see the title, theme, winning pattern, prize, called balls, how many players are close to BINGO! (if you leave that on), and a full-screen BINGO! with your effects when you press Celebrate. While that is open, they also see the names and card numbers of the winners. To show only the card number, leave the name of a printed card empty.
 
-A player who joined also sees their own card, and your answer to their own BINGO! report. Somebody who tries a name that is already used is told so.
+A player who joined also sees their own cards, and your answer to their own BINGO! reports. Somebody who tries a name that is already used is told so.
 
 They **cannot** see other cards, the list of players, who has won before you celebrate, how many cards won, or finished games. Apart from their name, their own marks and their BINGO! report they cannot change or send anything, they cannot open your Dashboard, and their page is silent until they tap **Turn on sound**.
 

@@ -1,23 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  addPlayers,
   cardLabel,
+  closestCard,
+  countClose,
+  dealCards,
   generateCards,
   isPlayerCards,
+  MAX_CARDS,
+  playersIn,
   verifyCard,
   winningCards,
 } from "./cards.ts";
+import type { Pattern } from "./letters.ts";
+import { emptyPattern, presets } from "./patterns.ts";
 
-const pattern = (marks: Record<string, boolean[]>) => marks;
-
-const emptyPattern = {
-  B: [false, false, false, false, false],
-  I: [false, false, false, false, false],
-  N: [false, false, false, false, false],
-  G: [false, false, false, false, false],
-  O: [false, false, false, false, false],
-};
+const pattern = (marks: Pattern) => marks;
+const anyLine = presets[0].pattern;
 
 const card = {
   id: 1,
@@ -146,7 +145,7 @@ test("everybody who joined gets one card, also when told twice", () => {
     { token: "a".repeat(32), name: "Ana" },
     { token: "b".repeat(32), name: "Ben" },
   ];
-  const cards = addPlayers(printed, joined);
+  const cards = dealCards(printed, joined, 1);
   assert.deepEqual(
     cards.map(({ id, name }) => [id, name]),
     [
@@ -157,5 +156,142 @@ test("everybody who joined gets one card, also when told twice", () => {
     ],
   );
   assert.ok(isPlayerCards(cards));
-  assert.equal(addPlayers(cards, joined), cards);
+  assert.equal(dealCards(cards, joined, 1), cards);
+});
+
+test("any line: each of the 12 lines wins, and one number less does not", () => {
+  const lines = [
+    ...[
+      [1, 16, 31, 46, 61],
+      [2, 17, 32, 47, 62],
+      [3, 18, 48, 63], // through FREE
+      [4, 19, 34, 49, 64],
+      [5, 20, 35, 50, 65],
+    ],
+    ...[
+      [1, 2, 3, 4, 5],
+      [16, 17, 18, 19, 20],
+      [31, 32, 34, 35], // through FREE
+      [46, 47, 48, 49, 50],
+      [61, 62, 63, 64, 65],
+    ],
+    [1, 17, 49, 65], // through FREE
+    [5, 19, 47, 61], // through FREE
+  ];
+  for (const line of lines) {
+    const won = verifyCard(card, anyLine, line);
+    assert.equal(won.status, "won", String(line));
+    if (won.status === "won") {
+      assert.equal(won.callNumber, line.length);
+      assert.equal(won.ball, line.at(-1));
+    }
+    for (const left of line) {
+      const rest = line.filter((number) => number !== left);
+      const result = verifyCard(card, anyLine, rest);
+      assert.equal(result.status, "not-won", String(rest));
+      if (result.status === "not-won") {
+        assert.equal(result.missing.length, 1, String(rest));
+      }
+    }
+  }
+  assert.equal(verifyCard(card, anyLine, []).status, "not-won");
+});
+
+test("wins agree with a simple second checker, call by call", () => {
+  const cards = generateCards(40, 1);
+  const balls = Array.from({ length: 75 }, (_, i) => i + 1);
+  for (const one of cards) {
+    balls.sort(() => Math.random() - 0.5);
+    const { grid } = one;
+    const turned = grid.map((_, row) => grid.map((column) => column[row]));
+    const slopes = [grid.map((c, i) => c[i]), grid.map((c, i) => c[4 - i])];
+    const corners = [[grid[0][0], grid[0][4], grid[4][0], grid[4][4]]];
+    const ways: Record<string, number[][]> = {
+      "Any line": [...grid, ...turned, ...slopes],
+      "Four corners": corners,
+      X: [slopes.flat()],
+      "Full card": [grid.flat()],
+    };
+    for (const { name, pattern: preset } of presets) {
+      const full = (calls: number) =>
+        ways[name].some((way) =>
+          way.every((n) => n === 0 || balls.slice(0, calls).includes(n)),
+        );
+      let first = 1;
+      while (!full(first)) first++;
+      for (let calls = 0; calls <= 75; calls++) {
+        const result = verifyCard(one, preset, balls.slice(0, calls));
+        assert.equal(result.status, calls >= first ? "won" : "not-won", name);
+        if (result.status === "won") assert.equal(result.callNumber, first);
+      }
+    }
+  }
+});
+
+test("players get the same number of cards, and printed cards stay", () => {
+  const [ana, ben] = ["a", "b"].map((letter) => ({
+    token: letter.repeat(32),
+    name: letter,
+  }));
+  const printed = generateCards(1, 1);
+  const two = dealCards(printed, [ana, ben], 2);
+  assert.deepEqual(
+    playersIn(two).map(({ name, ids }) => [name, ids]),
+    [
+      ["a", [2, 3]],
+      ["b", [4, 5]],
+    ],
+  );
+  assert.ok(isPlayerCards(two));
+  const three = dealCards(two, playersIn(two), 3);
+  assert.deepEqual(
+    playersIn(three).map(({ ids }) => ids),
+    [
+      [2, 3, 6],
+      [4, 5, 7],
+    ],
+  );
+  const one = dealCards(three, playersIn(three), 1);
+  assert.deepEqual(one, [two[0], two[1], two[3]]);
+});
+
+test("with little room everybody still gets a first card", () => {
+  const players = ["a", "b", "c"].map((letter) => ({
+    token: letter.repeat(32),
+    name: letter,
+  }));
+  const cards = dealCards(generateCards(MAX_CARDS - 4, 1), players, 4);
+  assert.equal(cards.length, MAX_CARDS);
+  assert.deepEqual(
+    playersIn(cards).map(({ ids }) => ids.length),
+    [2, 1, 1],
+  );
+});
+
+test("the count of close players has no double players and never drops", () => {
+  const token = "a".repeat(32);
+  const cards = [
+    { ...generateCards(1, 1)[0], token },
+    { ...generateCards(1, 2)[0], token },
+    ...generateCards(30, 3),
+  ];
+  const balls = Array.from({ length: 75 }, (_, i) => i + 1);
+  balls.sort(() => Math.random() - 0.5);
+  for (const { pattern: preset } of presets) {
+    let last = 0;
+    for (let calls = 0; calls <= 75; calls++) {
+      const now = countClose(cards, preset, balls.slice(0, calls));
+      assert.ok(now >= last);
+      last = now;
+    }
+    assert.equal(last, 31);
+  }
+  assert.equal(countClose(cards, emptyPattern, balls), 0);
+});
+
+test("closestCard finds the winner, or the card with the fewest missing", () => {
+  const other = { ...generateCards(1, 2)[0], id: 2 };
+  other.grid = card.grid.map((column) => column.map((n) => n && n + 5));
+  assert.equal(closestCard([other, card], anyLine, [1, 2, 3]).id, 1);
+  assert.equal(closestCard([card, other], anyLine, [6, 7, 8, 9, 10]).id, 2);
 });

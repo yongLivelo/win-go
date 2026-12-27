@@ -47,6 +47,7 @@ export default function History() {
             <p className="text-sm text-ink/80">
               {game.calls} {game.calls === 1 ? "call" : "calls"}. Pattern:{" "}
               {patternText(game.pattern)}
+              {game.prize && `. Prize: ${game.prize}`}
             </p>
             <p className="text-sm">{winnersText(game)}</p>
           </div>

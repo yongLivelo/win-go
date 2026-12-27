@@ -4,6 +4,7 @@ import { useAppContext, usePlayerCards } from "@/AppContext";
 import Cards from "@/components/layout/Cards";
 import Footer from "@/components/layout/Footer";
 import PatternEditor from "@/components/layout/Pattern";
+import PatternPresets from "@/components/layout/Pattern/PatternPresets";
 import InviteDialog from "@/components/layout/PlayerLink/InviteDialog";
 import PublicAddress from "@/components/layout/PlayerLink/PublicAddress";
 import CelebrationPicker from "@/components/layout/Settings/CelebrationPicker";
@@ -13,9 +14,9 @@ import { Button } from "@/components/ui/button";
 import { usePublished } from "@/PublisherContext";
 import useFinishGame from "@/hooks/useFinishGame";
 import { cn } from "@/lib/utils";
-import { hasMarkedSquares } from "@/utils/cards";
+import { hasMarkedSquares, playersIn } from "@/utils/cards";
 import { today, type CardMode } from "@/utils/settings";
-import { MAX_TITLE } from "@/utils/snapshot";
+import { MAX_PRIZE, MAX_TITLE } from "@/utils/snapshot";
 import History from "./History";
 
 const cardModes: { id: CardMode; name: string; text: string }[] = [
@@ -84,7 +85,7 @@ export default function Dashboard({
   const finishGame = useFinishGame();
   const { state } = usePublished();
   const [inviting, setInviting] = useState(false);
-  const joined = playerCards.filter(({ token }) => token).length;
+  const joined = playersIn(playerCards).length;
   const calls = app.calledBalls.length;
 
   const patternReady = hasMarkedSquares(app.bingoCard);
@@ -150,13 +151,26 @@ export default function Dashboard({
               />
             </label>
           </div>
+          <label className="flex flex-col gap-1">
+            <span className="font-bold">
+              Prize for the next game (optional)
+            </span>
+            <input
+              value={app.prize}
+              maxLength={MAX_PRIZE}
+              onChange={(event) => app.setPrize(event.target.value)}
+              placeholder="e.g. Grocery basket"
+              className="field w-full"
+            />
+            <span className="text-ink/80">
+              Everybody sees it during the game and when you celebrate.
+            </span>
+          </label>
           <ThemePicker />
         </Section>
 
         <Section step={2} done={patternReady} title="Winning pattern">
-          <p className="text-ink/80">
-            Press the squares a player must fill to win.
-          </p>
+          <PatternPresets />
           <div className="mx-auto grid w-full max-w-80 flex-1 lg:h-96 lg:max-w-96">
             <PatternEditor />
           </div>
@@ -205,6 +219,26 @@ export default function Dashboard({
                 game, they see “Waiting for the game to start”.
               </p>
             </div>
+            {app.cardMode === "app" && (
+              <label className="flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-5 shrink-0 accent-[rgb(var(--accent))]"
+                  checked={app.suspense}
+                  onChange={(event) => app.setSuspense(event.target.checked)}
+                />
+                <span>
+                  <span className="block font-bold">
+                    Show how many players are close to BINGO!
+                  </span>
+                  <span className="text-ink/80">
+                    Counts players who need one more number, or none, so it
+                    never tells that somebody has won. No names. Printed cards
+                    count too, also the ones nobody uses.
+                  </span>
+                </span>
+              </label>
+            )}
           </Section>
         </div>
 

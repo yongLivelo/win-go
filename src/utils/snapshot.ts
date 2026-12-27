@@ -3,6 +3,7 @@ import { isEffects, type EffectId } from "./effects.ts";
 import { LETTERS, type Pattern } from "./letters.ts";
 
 export const MAX_TITLE = 80;
+export const MAX_PRIZE = 40;
 
 /** The first ones are enough for one screen, and keep the snapshot small. */
 export const MAX_WINNERS = 20;
@@ -24,6 +25,10 @@ export type Snapshot = {
   round: number;
   /** False when players bring their own cards. */
   joinable: boolean;
+  /** What this game is played for, or "". */
+  prize: string;
+  /** How many players are close to BINGO!, or null when that is not shown. */
+  close: number | null;
 };
 
 export const isBallList = (value: unknown): value is number[] =>
@@ -43,13 +48,18 @@ const hasOnly = (value: Record<string, unknown>, keys: readonly string[]) =>
 
 export const isPattern = (value: unknown): value is Pattern =>
   isObject(value) &&
-  hasOnly(value, LETTERS) &&
-  Object.values(value).every(
-    (column) =>
+  (!("anyLine" in value) || value.anyLine === true) &&
+  hasOnly(value, value.anyLine ? [...LETTERS, "anyLine"] : LETTERS) &&
+  LETTERS.every((letter) => {
+    const column = value[letter];
+    return (
       Array.isArray(column) &&
       column.length === 5 &&
-      column.every((marked) => typeof marked === "boolean"),
-  );
+      column.every((marked) =>
+        value.anyLine ? marked === true : typeof marked === "boolean",
+      )
+    );
+  });
 
 const isWinners = (value: unknown): value is Winner[] =>
   Array.isArray(value) &&
@@ -72,6 +82,8 @@ const KEYS = [
   "effects",
   "round",
   "joinable",
+  "prize",
+  "close",
 ] as const;
 
 /** Any extra or wrong field fails, so private data cannot slip through. */
@@ -87,4 +99,7 @@ export const isSnapshot = (value: unknown): value is Snapshot =>
   (value.celebrating === null || isWinners(value.celebrating)) &&
   isEffects(value.effects) &&
   isRound(value.round) &&
-  typeof value.joinable === "boolean";
+  typeof value.joinable === "boolean" &&
+  typeof value.prize === "string" &&
+  value.prize.length <= MAX_PRIZE &&
+  (value.close === null || isRound(value.close));

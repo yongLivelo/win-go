@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo } from "react";
 import { Volume2, VolumeX, WifiOff } from "lucide-react";
 import { BoardContext } from "@/BoardContext";
+import GameNews from "@/components/layout/GameNews";
 import Backdrop from "@/components/layout/Backdrop";
 import BingoSplash from "@/components/layout/BingoDialog/BingoSplash";
 import CalledBalls from "@/components/layout/CalledBalls";
@@ -111,7 +112,10 @@ export default function PlayerPage() {
           text="Ask the organizer for the new link."
         />
       ) : game && (link || game.started) ? (
-        <Game game={game} />
+        <>
+          {game.started && <GameNews prize={game.prize} close={game.close} />}
+          <Game game={game} />
+        </>
       ) : (
         <Message
           title="Waiting for the game to start"
@@ -121,7 +125,11 @@ export default function PlayerPage() {
 
       {game?.celebrating && connection !== "wrong-link" && (
         <div role="alert" className="fixed inset-0 z-30 bg-page">
-          <BingoSplash effects={game.effects} winners={game.celebrating} />
+          <BingoSplash
+            effects={game.effects}
+            winners={game.celebrating}
+            prize={game.prize}
+          />
         </div>
       )}
       <div role="status">

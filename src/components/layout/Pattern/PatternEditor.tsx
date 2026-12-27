@@ -1,27 +1,22 @@
-import { useRef } from "react";
 import { useAppContext } from "@/AppContext";
+import type { Letter } from "@/utils/letters";
+import { emptyPattern } from "@/utils/patterns";
 import Pattern from "./Pattern";
+import useSetPattern from "./useSetPattern";
 
-/** The organizer's pattern. Asks first when balls are already called. */
+/** The organizer's pattern, with squares to press. */
 export default function PatternEditor() {
-  const { bingoCard, setBingoCard, calledBalls } = useAppContext();
-  // Asked once per ball, not again for every square of the new pattern.
-  const allowedAt = useRef(0);
+  const { bingoCard } = useAppContext();
+  const setPattern = useSetPattern();
 
-  const toggle = (letter: string, index: number) => {
-    if (calledBalls.length !== allowedAt.current) {
-      const ok =
-        !calledBalls.length ||
-        confirm(
-          "Change the pattern in the middle of the game? This changes who has won: winning cards can appear or disappear.",
-        );
-      if (!ok) return;
-      allowedAt.current = calledBalls.length;
-    }
-    const marked = bingoCard[letter].map((state, row) =>
+  const toggle = (letter: Letter, index: number) => {
+    // With "any line" no square is chosen, so the own pattern starts here.
+    const { anyLine, ...marks } = bingoCard;
+    const from = anyLine ? emptyPattern : marks;
+    const column = from[letter].map((state, row) =>
       row === index ? !state : state,
     );
-    setBingoCard({ ...bingoCard, [letter]: marked });
+    setPattern({ ...from, [letter]: column });
   };
 
   return <Pattern onToggle={toggle} />;

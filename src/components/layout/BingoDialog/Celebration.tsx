@@ -15,7 +15,7 @@ export default function Celebration({
   closeLabel?: string;
   onClose: () => void;
 }) {
-  const { effects } = useAppContext();
+  const { effects, prize } = useAppContext();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -38,7 +38,7 @@ export default function Celebration({
       aria-label="Bingo"
       className="h-screen max-h-none w-screen max-w-none bg-page p-0 text-ink"
     >
-      <BingoSplash effects={effects} winners={winners}>
+      <BingoSplash effects={effects} winners={winners} prize={prize.trim()}>
         <Button size="lg" onClick={() => dialogRef.current?.close()}>
           {closeLabel}
         </Button>

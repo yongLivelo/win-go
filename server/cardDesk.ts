@@ -17,10 +17,13 @@ import { isDecision, type Report } from "../src/utils/reports.ts";
 export const createCardDesk = (key: string) => {
   let version = "";
   let round = -1;
-  const cards = new Map<string, PlayerCard>();
+  /** By token. A player who joined can have several cards. */
+  const cards = new Map<string, PlayerCard[]>();
+  let total = 0;
   /** Names by token, until the organizer's browser has made their cards. */
   const joined = new Map<string, string>();
-  const reports = new Map<string, Omit<Report, "id">>();
+  /** By token and card number, because a new card can get an old number. */
+  const reports = new Map<string, Report>();
   const opened = new Set<string>();
 
   /** Made from the squares too, so an old link never opens a new card. */
@@ -31,6 +34,14 @@ export const createCardDesk = (key: string) => {
       .digest("hex")
       .slice(0, 32);
 
+  const keyOf = (token: string, id: number) => `${token}/${id}`;
+
+  /** Reports whose card still exists. */
+  const openReports = () =>
+    Array.from(cards).flatMap(([token, own]) =>
+      own.flatMap(({ id }) => reports.get(keyOf(token, id)) ?? []),
+    );
+
   return {
     version: () => version,
     /** False from a restart until the organizer's browser sent the cards. */
@@ -38,30 +49,36 @@ export const createCardDesk = (key: string) => {
     setCards: (value: unknown) => {
       if (!isPlayerCards(value) || value.length > MAX_CARDS) return null;
       cards.clear();
-      for (const card of value) cards.set(tokenOf(card), card);
+      total = value.length;
+      for (const card of value) {
+        const token = tokenOf(card);
+        cards.set(token, [...(cards.get(token) ?? []), card]);
+      }
       for (const token of cards.keys()) joined.delete(token);
       version = createHash("sha256")
         .update(JSON.stringify(value))
         .digest("hex")
         .slice(0, 16);
       const links = Object.fromEntries(
-        Array.from(cards, ([token, { id }]) => [id, token]),
+        Array.from(cards).flatMap(([token, own]) =>
+          own.map(({ id }) => [id, token]),
+        ),
       );
       return { version, links };
     },
     /** The name, or the status code of the problem. */
     join: (token: string, text: string) => {
-      const known = cards.get(token)?.name ?? joined.get(token);
+      const known = cards.get(token)?.[0].name ?? joined.get(token);
       // The phone did not get the first answer and sent it again.
       if (known !== undefined) return known;
       const name = cleanName(text);
       if (!name || name.length > MAX_NAME) return 400;
       const names = [
-        ...Array.from(cards.values(), (card) => card.name),
+        ...Array.from(cards.values(), ([card]) => card.name),
         ...joined.values(),
       ];
       if (names.some((other) => isSameName(other, name))) return 409;
-      if (names.length >= MAX_CARDS) return 507;
+      if (total + joined.size >= MAX_CARDS) return 507;
       joined.set(token, name);
       return name;
     },
@@ -74,37 +91,45 @@ export const createCardDesk = (key: string) => {
       reports.clear();
     },
     find: (token: string) => {
-      const card = cards.get(token);
-      if (!card) return undefined;
-      const { id, name, grid } = card;
-      return { id, name, grid, report: reports.get(token)?.status ?? null };
+      const own = cards.get(token);
+      return (
+        own && {
+          name: own[0].name,
+          cards: own.map(({ id, grid }) => ({
+            id,
+            grid,
+            report: reports.get(keyOf(token, id))?.status ?? null,
+          })),
+        }
+      );
     },
     markOpened: (token: string) => void opened.add(token),
     /** The numbers of the cards that a phone asked for. */
     opened: () =>
-      Array.from(cards).flatMap(([token, { id }]) =>
-        opened.has(token) ? [id] : [],
+      Array.from(cards).flatMap(([token, own]) =>
+        opened.has(token) ? own.map(({ id }) => id) : [],
       ),
     /** One per card. After a rejection the player can report again. */
-    report: (token: string, calls: number) => {
-      const last = reports.get(token);
-      if (last && last.status !== "rejected") return;
-      reports.delete(token);
-      reports.set(token, { calls, status: "waiting" });
+    report: (token: string, id: number, calls: number) => {
+      if (!cards.get(token)?.some((card) => card.id === id)) return false;
+      const key = keyOf(token, id);
+      const last = reports.get(key);
+      if (last && last.status !== "rejected") return true;
+      reports.delete(key);
+      reports.set(key, { id, calls, status: "waiting" });
+      return true;
     },
-    reports: (): Report[] =>
-      Array.from(reports).flatMap(([token, report]) => {
-        const card = cards.get(token);
-        return card ? [{ id: card.id, ...report }] : [];
-      }),
+    /** In the order they came in. */
+    reports: (): Report[] => {
+      const open = new Set(openReports());
+      return Array.from(reports.values()).filter((report) => open.has(report));
+    },
     decide: (value: unknown) => {
       if (!isDecision(value)) return false;
-      for (const [token, report] of reports) {
-        if (cards.get(token)?.id !== value.id) continue;
-        report.status = value.status;
-        return true;
-      }
-      return false;
+      const report = openReports().find(({ id }) => id === value.id);
+      if (!report) return false;
+      report.status = value.status;
+      return true;
     },
   };
 };

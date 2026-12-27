@@ -3,25 +3,31 @@ import { Check, CircleX, Hourglass, Trophy } from "lucide-react";
 import CalledBalls from "@/components/layout/CalledBalls";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { formatCardNumber, verifyCard } from "@/utils/cards";
-import { LETTERS } from "@/utils/letters";
+import { closestCard, formatCardNumber, verifyCard } from "@/utils/cards";
 import { renderBall } from "@/utils/renderBall";
 import type { ReportStatus } from "@/utils/reports";
 import type { Snapshot } from "@/utils/snapshot";
 import Message from "./Message";
-import usePlayerCard from "./usePlayerCard";
+import PlayCard from "./PlayCard";
+import useMyCards from "./useMyCards";
 
 const answers: Record<ReportStatus, string> = {
   waiting: "Sent. The organizer is checking your card.",
   accepted: "Your BINGO! is right. You won!",
   rejected: "The organizer says: no BINGO! yet.",
 };
+/** The same next to one of several cards. */
+const short: Record<ReportStatus, string> = {
+  waiting: "Sent",
+  accepted: "You won!",
+  rejected: "No BINGO! yet",
+};
 const icons = { waiting: Hourglass, accepted: Trophy, rejected: CircleX };
 
 const UNSURE =
   "Your marks do not fill the pattern. Press BINGO! again if you are sure.";
 
-/** One player's card to mark and report, with the board on a second page. */
+/** One player's cards to mark and report, with the board on a second page. */
 export default function CardGame({
   token,
   name = "",
@@ -30,14 +36,14 @@ export default function CardGame({
   gone: notInGame,
 }: {
   token: string;
-  /** What the player typed to join; the card itself comes a moment later. */
+  /** What the player typed to join; the cards themselves come a moment later. */
   name?: string;
   game: Snapshot;
   board: ReactNode;
   /** Shown instead when the organizer has no such card anymore. */
   gone: ReactNode;
 }) {
-  const { card, gone, marks, report, toggleMark, sendReport } = usePlayerCard(
+  const { cards, gone, marks, reports, toggleMark, sendReport } = useMyCards(
     token,
     game,
   );
@@ -50,6 +56,16 @@ export default function CardGame({
   const say = (text: string, until = calls) => setNote({ text, until });
   const said = calls <= note.until ? note.text : "";
 
+  const several = cards.length > 1;
+  const numbers = (some: typeof cards) =>
+    some
+      .map(({ id }) => formatCardNumber(id).replace(" ", "\u00a0"))
+      .join(", ");
+  /** Not sent yet, or rejected. */
+  const open = cards.filter(
+    ({ id }) => !reports[id] || reports[id] === "rejected",
+  );
+
   const press = (number: number) => {
     const called = calledBalls.includes(number);
     say(
@@ -59,17 +75,26 @@ export default function CardGame({
   };
 
   const callBingo = async () => {
-    const marked = verifyCard(card!, pattern, marks);
-    if (marked.status !== "won" && said !== UNSURE) return say(UNSURE);
+    const full = open.filter(
+      (card) => verifyCard(card, pattern, marks).status === "won",
+    );
+    if (!full.length && said !== UNSURE) return say(UNSURE);
     say("");
     setSending(true);
-    await sendReport().catch(() => say("Not sent. Press BINGO! again.", 75));
+    try {
+      const sent = full.length
+        ? full
+        : [closestCard(open, pattern, calledBalls)];
+      for (const { id } of sent) await sendReport(id);
+    } catch {
+      say("Not sent. Press BINGO! again.", 75);
+    }
     setSending(false);
   };
 
   if (gone) return notInGame;
   if (!game.started) {
-    const player = card?.name || name;
+    const player = cards[0]?.name || name;
     return (
       <Message
         title={
@@ -78,18 +103,33 @@ export default function CardGame({
         text="Keep this page open. The game starts by itself."
         ball={player && <Check aria-hidden className="size-14 stroke-[3]" />}
       >
-        {card && (
-          <p className="font-number text-5xl">
-            Card {formatCardNumber(card.id)}
+        {cards.length > 0 && (
+          <p
+            className={cn(
+              "text-balance font-number",
+              several ? "text-4xl" : "text-5xl",
+            )}
+          >
+            {several ? "Cards" : "Card"} {numbers(cards)}
           </p>
         )}
       </Message>
     );
   }
 
-  const answer = said || (report && answers[report]);
-  const Icon = !said && report && icons[report];
-  const won = Icon === Trophy;
+  // A report on its way is the newest news; a win stays until the next game.
+  const status = (["waiting", "accepted", "rejected"] as const).find((one) =>
+    cards.some(({ id }) => reports[id] === one),
+  );
+  const about = cards.filter(({ id }) => reports[id] === status);
+  const answer =
+    said ||
+    (status && `${several ? `${numbers(about)}: ` : ""}${answers[status]}`);
+  const Icon = !said && status && icons[status];
+  const last = calledBalls[calls - 1];
+  // The big ball is out of view while a player looks at a lower card.
+  const help = `${several && last ? `Last ball: ${renderBall(last)} ${last}. ` : ""}Tap a called number to mark it.`;
+
   const tab = (id: typeof page, label: ReactNode) => (
     <Button
       variant={page === id ? "secondary" : "ghost"}
@@ -109,68 +149,54 @@ export default function CardGame({
       {page === "board" ? (
         board
       ) : (
-        <main className="mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col gap-3 p-3 lg:overflow-auto">
+        <main
+          className={cn(
+            "mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col gap-3 p-3 lg:overflow-auto",
+            several && "md:max-w-5xl",
+          )}
+        >
           <div className="shrink-0 [--ball:6rem] lg:h-36">
             <CalledBalls />
           </div>
-          {!card ? (
+          {!cards.length && (
             <p role="status" className="py-10 text-center text-lg">
               Loading your card...
             </p>
-          ) : (
-            <div
-              role="group"
-              aria-label="Your card"
-              className="frame grid touch-manipulation grid-cols-5 gap-1 p-1.5 text-center font-number text-4xl leading-none"
-            >
-              {LETTERS.map((letter) => (
-                <div
-                  key={letter}
-                  data-letter={letter}
-                  className="rounded-md bg-letter pb-1 pt-2 text-letter-ink"
-                >
-                  {letter}
-                </div>
-              ))}
-              {[0, 1, 2, 3, 4].map((row) =>
-                LETTERS.map((letter, col) => {
-                  const number = card.grid[col][row];
-                  if (!number) {
-                    return (
-                      <div
-                        key={letter}
-                        className="daub flex items-center justify-center rounded-md bg-cell pt-1 text-2xl"
-                      >
-                        FREE
-                      </div>
-                    );
-                  }
-                  const marked = marks.includes(number);
-                  return (
-                    <button
-                      key={letter}
-                      type="button"
-                      aria-label={`${letter} ${number}`}
-                      aria-pressed={marked}
-                      onClick={() => press(number)}
-                      className={cn(
-                        "h-[7svh] max-h-14 min-h-11 select-none rounded-md pt-1 ring-1 ring-inset ring-ink/40 focus-visible:outline focus-visible:outline-4 focus-visible:-outline-offset-2 focus-visible:outline-white",
-                        "bg-cell",
-                        marked && "daub",
-                      )}
-                    >
-                      {number}
-                    </button>
-                  );
-                }),
-              )}
-            </div>
           )}
+          <div className={cn("grid gap-4", several && "md:grid-cols-2")}>
+            {cards.map((card) => {
+              const report = reports[card.id];
+              return (
+                <div key={card.id}>
+                  {several && (
+                    <p className="mb-1 flex items-baseline justify-between gap-3 px-1">
+                      <span className="font-number text-2xl leading-none text-title">
+                        {formatCardNumber(card.id)}
+                      </span>
+                      <span className="font-bold">
+                        {report && short[report]}
+                      </span>
+                    </p>
+                  )}
+                  <PlayCard
+                    card={card}
+                    label={
+                      several
+                        ? `Your card ${formatCardNumber(card.id)}`
+                        : "Your card"
+                    }
+                    marks={marks}
+                    onPress={press}
+                  />
+                </div>
+              );
+            })}
+          </div>
         </main>
       )}
       <div className="sticky bottom-0 z-20 shrink-0 border-t border-accent/50 bg-page p-2">
         <div className="mx-auto max-w-lg space-y-2">
-          {card && (answer || page === "card") && (
+          {cards.length > 0 && (answer || page === "card") && (
             <p
               role="status"
               className={cn(
@@ -178,31 +204,29 @@ export default function CardGame({
                 answer && "font-bold text-title",
                 Icon &&
                   "rounded-lg border border-accent/60 bg-panel p-2 text-left",
-                won && "bg-accent text-xl text-accent-ink",
+                Icon === Trophy && "bg-accent text-xl text-accent-ink",
               )}
             >
               {Icon && <Icon aria-hidden className="size-6 shrink-0" />}
-              {answer || "Tap a called number to mark it."}
+              {answer || help}
             </p>
           )}
           <nav className="grid grid-cols-[1fr_1fr_1.5fr] gap-2">
             {tab(
               "card",
-              <>
-                My card <br />
-                {card && formatCardNumber(card.id)}
-              </>,
+              several ? (
+                `My ${cards.length} cards`
+              ) : (
+                <>
+                  My card <br />
+                  {numbers(cards)}
+                </>
+              ),
             )}
             {tab("board", "Board and pattern")}
             <Button
               className="h-14 px-2 font-title text-2xl"
-              disabled={
-                !card ||
-                !calls ||
-                sending ||
-                report === "waiting" ||
-                report === "accepted"
-              }
+              disabled={!open.length || !calls || sending}
               onClick={callBingo}
             >
               BINGO!

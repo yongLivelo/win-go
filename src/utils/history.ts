@@ -1,5 +1,7 @@
 import { hasMarkedSquares, winningCards, type PlayerCard } from "./cards.ts";
-import type { Pattern } from "./letters.ts";
+import { LETTERS, type Pattern } from "./letters.ts";
+import { isSamePattern, presets } from "./patterns.ts";
+import { isPattern } from "./snapshot.ts";
 
 export type FinishedGame = {
   id: number;
@@ -7,6 +9,8 @@ export type FinishedGame = {
   /** Event date, YYYY-MM-DD. */
   date: string;
   pattern: Pattern;
+  /** Missing in games from before there were prizes. */
+  prize?: string;
   calls: number;
   /** Null when the players used their own cards. */
   winners:
@@ -23,8 +27,7 @@ export const readHistory = (value: unknown): FinishedGame[] =>
           typeof game.title === "string" &&
           typeof game.date === "string" &&
           typeof game.calls === "number" &&
-          typeof game.pattern === "object" &&
-          game.pattern !== null &&
+          isPattern(game.pattern) &&
           (game.winners === null || Array.isArray(game.winners)),
       )
     : [];
@@ -32,7 +35,7 @@ export const readHistory = (value: unknown): FinishedGame[] =>
 /** Adds the game to the history, unless no ball was called. */
 export const addGame = (
   history: FinishedGame[],
-  game: Pick<FinishedGame, "title" | "date" | "pattern"> & {
+  game: Pick<FinishedGame, "title" | "date" | "pattern" | "prize"> & {
     calledBalls: number[];
     cards: PlayerCard[] | null;
   },
@@ -54,12 +57,11 @@ export const addGame = (
 };
 
 export const patternText = (pattern: Pattern) =>
-  hasMarkedSquares(pattern)
-    ? Object.entries(pattern)
-        .flatMap(([letter, column]) =>
-          column.flatMap((marked, row) =>
-            marked ? `${letter}${row + 1}` : [],
-          ),
-        )
-        .join(", ")
-    : "None";
+  presets.find((preset) => isSamePattern(preset.pattern, pattern))?.name ??
+  (hasMarkedSquares(pattern)
+    ? LETTERS.flatMap((letter) =>
+        pattern[letter].flatMap((marked, row) =>
+          marked ? `${letter}${row + 1}` : [],
+        ),
+      ).join(", ")
+    : "None");

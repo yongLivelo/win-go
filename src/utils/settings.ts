@@ -1,3 +1,5 @@
+import { MAX_EACH } from "./cards.ts";
+
 export const MIN_PAUSE = 1000;
 export const MAX_PAUSE = 5000;
 
@@ -70,6 +72,11 @@ export const isPause = (value: unknown) =>
 export type CardMode = "own" | "app";
 export const isCardMode = (value: unknown) =>
   value === "own" || value === "app";
+
+export const isCardsEach = (value: unknown) =>
+  Number.isInteger(value) &&
+  (value as number) >= 1 &&
+  (value as number) <= MAX_EACH;
 
 export const today = () => {
   const now = new Date();

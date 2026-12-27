@@ -1,13 +1,13 @@
 import { X } from "lucide-react";
 import { usePlayerCards } from "@/AppContext";
 import useRemoveCard from "@/hooks/useRemoveCard";
-import { formatCardNumber } from "@/utils/cards";
+import { formatCardNumber, playersIn } from "@/utils/cards";
 
 /** Everybody who joined with the invite link, newest first. */
 export default function JoinedPlayers() {
   const { playerCards } = usePlayerCards();
   const remove = useRemoveCard();
-  const joined = playerCards.filter(({ token }) => token).reverse();
+  const joined = playersIn(playerCards).reverse();
 
   return (
     <div>
@@ -20,23 +20,25 @@ export default function JoinedPlayers() {
         aria-label="Players who joined"
         className="mt-2 flex max-h-60 flex-wrap gap-2 overflow-auto"
       >
-        {joined.map((card) => (
+        {joined.map(({ token, name, ids }) => (
           <li
-            key={card.id}
+            key={token}
             className="flex min-w-0 items-center gap-2 rounded-md bg-cell pl-3"
           >
             <span className="min-w-0 font-bold [overflow-wrap:anywhere]">
-              {card.name}
+              {name}
             </span>
-            <span className="whitespace-nowrap text-sm text-ink/80">
-              {formatCardNumber(card.id)}
+            <span className="text-sm text-ink/80">
+              {ids.map(formatCardNumber).join(", ")}
             </span>
             <button
               type="button"
-              aria-label={`Remove ${card.name}`}
-              title={`Remove ${card.name}`}
-              onClick={() => remove(card)}
-              className="flex size-11 items-center justify-center rounded-md hover:bg-red-950 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
+              aria-label={`Remove ${name}`}
+              title={`Remove ${name}`}
+              onClick={() =>
+                remove(playerCards.find((card) => card.token === token)!)
+              }
+              className="flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-red-950 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
             >
               <X className="size-4" aria-hidden />
             </button>
