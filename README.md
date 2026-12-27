@@ -255,6 +255,8 @@ Then press **Reset**. Keep the cards you printed.
 
 ## Party night
 
+New to Win Go? Press **Watch demo** at the top of the Dashboard. It shows a whole pretend game in one minute and never touches your own game or cards.
+
 1. **Start.** Connect the TV as a second screen (extend, not duplicate). Start Win Go and open <http://localhost:5173>.
 2. **Set up the event** on the Dashboard: title, date, the prize of the next game if there is one, theme, winning pattern, and sound. There is built-in music **while playing**, which starts with the game and gets quieter while a ball is called, and **while celebrating**. Press **Use my own** to choose your own file, or untick **Music** or **BINGO! music** for silence. When you press **Celebrate**, the BINGO! music starts from its beginning and the other pauses, until you press **Back to the Dashboard**. Both play only on your PC.
    - **Winning pattern:** press **Any line**, **Four corners**, **X** or **Full card**, or mark your own squares. With **Any line**, any full row, column or diagonal wins, and the free center counts. The TV and the phones then show the lines one after the other.

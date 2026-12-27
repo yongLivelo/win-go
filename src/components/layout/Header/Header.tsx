@@ -1,6 +1,7 @@
 import { useRef, type RefObject } from "react";
 import { Menu } from "lucide-react";
 import { useAppContext } from "@/AppContext";
+import Demo from "@/components/layout/Demo";
 import { Button } from "@/components/ui/button";
 import useReports from "@/hooks/useReports";
 import { cn } from "@/lib/utils";
@@ -91,7 +92,7 @@ export default function Header({
         placeholder="Type your event title"
         className="order-last col-span-2 h-11 w-full min-w-0 text-ellipsis rounded-md bg-transparent text-center font-title text-2xl text-title placeholder:text-title/75 hover:bg-cell/50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink lg:order-none lg:col-span-1 lg:h-4/5 lg:text-[clamp(1.6rem,4.4vh,3rem)]"
       />
-      {tab === "game" && (
+      {tab === "game" ? (
         <Button
           ref={menuRef}
           size="icon"
@@ -105,6 +106,8 @@ export default function Header({
         >
           <Menu />
         </Button>
+      ) : (
+        <Demo />
       )}
     </header>
   );

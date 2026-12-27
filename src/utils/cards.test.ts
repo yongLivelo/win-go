@@ -13,6 +13,7 @@ import {
   verifyCard,
   winningCards,
 } from "./cards.ts";
+import { demoBalls, demoCard } from "./demoGame.ts";
 import type { Pattern } from "./letters.ts";
 import { emptyPattern, presets } from "./patterns.ts";
 
@@ -311,4 +312,13 @@ test("pickCards reads a list like the pages in a print window", () => {
   for (const list of ["4", "0", "13-20", "5-3", "1-", "-3", "1-2-3", "Ana"]) {
     assert.deepEqual(pick(list), [], list);
   }
+});
+
+test("the demo shows a real win on its last ball, as its text says", () => {
+  assert.ok(isPlayerCards([demoCard]));
+  const early = verifyCard(demoCard, anyLine, demoBalls.slice(0, -1));
+  assert.equal(early.status, "not-won");
+  const result = verifyCard(demoCard, anyLine, demoBalls);
+  assert.ok(result.status === "won");
+  assert.deepEqual([result.callNumber, result.ball], [7, 41]);
 });
