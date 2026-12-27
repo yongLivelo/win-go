@@ -1,5 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FileDown, Pencil, QrCode, Smartphone, Trash2 } from "lucide-react";
+import {
+  FileDown,
+  Pencil,
+  Printer,
+  QrCode,
+  Smartphone,
+  Trash2,
+} from "lucide-react";
 import { useAppContext, usePlayerCards } from "@/AppContext";
 import { usePublished } from "@/PublisherContext";
 import CardLinkDialog from "@/components/layout/PlayerLink/CardLinkDialog";
@@ -16,6 +23,7 @@ import {
   formatCardNumber,
   generateCards,
   nextCardId,
+  pickCards,
   playersIn,
   type PlayerCard,
 } from "@/utils/cards";
@@ -28,7 +36,7 @@ const summary =
 const CardPreview = memo(function CardPreview({
   card,
   onNameChange,
-  onDownload,
+  onPrint,
   making,
   onQr,
   qrReady,
@@ -37,7 +45,7 @@ const CardPreview = memo(function CardPreview({
 }: {
   card: PlayerCard;
   onNameChange: (id: number, name: string) => void;
-  onDownload: (cards: PlayerCard[]) => void;
+  onPrint: (cards: PlayerCard[], print: true) => void;
   making: boolean;
   onQr: (id: number) => void;
   qrReady: boolean;
@@ -68,11 +76,11 @@ const CardPreview = memo(function CardPreview({
           <Button
             variant="secondary"
             className="px-3"
-            aria-label={`PDF of card ${card.id}`}
-            onClick={() => onDownload([card])}
+            aria-label={`Print card ${card.id}`}
+            onClick={() => onPrint([card], true)}
             disabled={making}
           >
-            PDF
+            <Printer /> Print
           </Button>
         </div>
       </div>
@@ -137,6 +145,8 @@ export default function Cards() {
   const players = playersIn(playerCards);
   const remaining = Math.max(0, MAX_CARDS - playerCards.length);
   const [count, setCount] = useState(10);
+  const [list, setList] = useState("");
+  const chosen = pickCards(printed, list);
   const [query, setQuery] = useState("");
   const [making, setMaking] = useState(false);
   const [qrId, setQrId] = useState<number | null>(null);
@@ -212,14 +222,22 @@ export default function Cards() {
     [setPlayerCards],
   );
 
-  const download = useCallback(async (cards: PlayerCard[]) => {
+  const makePdf = useCallback(async (cards: PlayerCard[], print: boolean) => {
     setMaking(true);
     setError("");
     try {
       // Loaded only here, because the PDF library is large.
       const { makeCardsPdf } = await import("@/utils/cardsPdf");
       const { title, design } = look.current;
-      const url = URL.createObjectURL(await makeCardsPdf(cards, title, design));
+      const url = URL.createObjectURL(
+        await makeCardsPdf(cards, title, design, print),
+      );
+      if (print) {
+        if (window.open(url)) return;
+        setError(
+          "The browser blocked the print page, so the PDF was downloaded. Open it and print it there.",
+        );
+      }
       const link = document.createElement("a");
       link.href = url;
       link.download =
@@ -231,8 +249,9 @@ export default function Cards() {
     } catch (error) {
       console.error("Could not make the PDF", error);
       setError("Could not make the PDF. Refresh this page and try again.");
+    } finally {
+      setMaking(false);
     }
-    setMaking(false);
   }, []);
 
   return (
@@ -314,19 +333,43 @@ export default function Cards() {
               <Button onClick={addCards} disabled={!remaining}>
                 {printed.length ? "Add more" : "Create cards"}
               </Button>
+            </div>
+            <p className="mt-2 text-ink/80">
+              {printed.length} to print, {playerCards.length - printed.length}{" "}
+              on phones. You can add {remaining} more. Cards are kept when you
+              reset the game.
+            </p>
+            <div className="mt-4 flex flex-wrap items-end gap-3">
+              <label className="flex flex-col gap-1">
+                <span>Which cards to print</span>
+                <input
+                  value={list}
+                  onChange={(e) => setList(e.target.value)}
+                  placeholder="All, or 1-5, 8"
+                  className="field w-48"
+                />
+              </label>
               <Button
-                onClick={() => download(printed)}
-                disabled={printed.length === 0 || making}
+                onClick={() => makePdf(chosen, true)}
+                disabled={!chosen.length || making}
+                variant="secondary"
+              >
+                <Printer /> Print{" "}
+                {chosen.length > 0 &&
+                  `${chosen.length} ${chosen.length === 1 ? "card" : "cards"}`}
+              </Button>
+              <Button
+                onClick={() => makePdf(chosen, false)}
+                disabled={!chosen.length || making}
                 variant="secondary"
               >
                 <FileDown /> {making ? "Making the PDF..." : "Download PDF"}
               </Button>
             </div>
-            <p className="mt-2 text-ink/80">
-              {printed.length} to print, {playerCards.length - printed.length}{" "}
-              on phones. You can add {remaining} more. The PDF is A4 with 4
-              cards per page. Print it at 100%. Cards are kept when you reset
-              the game.
+            <p role="status" className="mt-2 text-ink/80">
+              {printed.length > 0 && !chosen.length
+                ? "No card to print has that number. Write numbers like 1-5, 8."
+                : "4 cards on each page. In the print window, choose A4 paper and 100%."}
             </p>
           </div>
         </details>
@@ -339,7 +382,8 @@ export default function Cards() {
         <details className="border-t border-ink/20">
           <summary className={summary}>Cards and player names</summary>
           <p className="mb-4 text-ink/80">
-            With QR, a player opens that card on another phone.
+            <strong>Print</strong> prints one card. With <strong>QR</strong>, a
+            player opens that card on another phone.
           </p>
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2">
@@ -377,7 +421,7 @@ export default function Cards() {
                   key={card.id}
                   card={card}
                   onNameChange={updateName}
-                  onDownload={download}
+                  onPrint={makePdf}
                   making={making}
                   onQr={setQrId}
                   qrReady={Boolean(links[card.id])}

@@ -15,8 +15,8 @@ export default function InviteDialog({ onClose }: { onClose: () => void }) {
       failed={failed}
       hint={
         isPublic
-          ? "Everybody uses this same link. They type their name and get a card on their phone, from any network."
-          : "Everybody uses this same link. They type their name and get a card on their phone. Works only on the same Wi-Fi as this PC."
+          ? "Everybody uses this same link. They type their name and play on their phone, from any network."
+          : "Everybody uses this same link. They type their name and play on their phone. Works only on the same Wi-Fi as this PC."
       }
       note={note}
       setNote={setNote}

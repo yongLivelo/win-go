@@ -8,6 +8,7 @@ import {
   generateCards,
   isPlayerCards,
   MAX_CARDS,
+  pickCards,
   playersIn,
   verifyCard,
   winningCards,
@@ -294,4 +295,20 @@ test("closestCard finds the winner, or the card with the fewest missing", () => 
   other.grid = card.grid.map((column) => column.map((n) => n && n + 5));
   assert.equal(closestCard([other, card], anyLine, [1, 2, 3]).id, 1);
   assert.equal(closestCard([card, other], anyLine, [6, 7, 8, 9, 10]).id, 2);
+});
+
+test("pickCards reads a list like the pages in a print window", () => {
+  const cards = generateCards(12, 1).filter(({ id }) => id !== 4);
+  const pick = (list: string) => pickCards(cards, list).map(({ id }) => id);
+  const all = cards.map(({ id }) => id);
+
+  for (const list of ["", "  ", ",", "1-500"]) {
+    assert.deepEqual(pick(list), all, list);
+  }
+  assert.deepEqual(pick("2"), [2]);
+  assert.deepEqual(pick("3 - 5, 8"), [3, 5, 8]);
+  assert.deepEqual(pick("8;003 2–3,8"), [2, 3, 8]);
+  for (const list of ["4", "0", "13-20", "5-3", "1-", "-3", "1-2-3", "Ana"]) {
+    assert.deepEqual(pick(list), [], list);
+  }
 });

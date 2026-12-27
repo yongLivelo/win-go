@@ -110,6 +110,20 @@ export function generateCards(
 export const nextCardId = (cards: PlayerCard[]) =>
   Math.max(0, ...cards.map(({ id }) => id)) + 1;
 
+/**
+ * The cards in a list such as "1-5, 8", like the pages in a print window. Empty
+ * is all of them, and none when the list is not readable.
+ */
+export function pickCards(cards: PlayerCard[], list: string) {
+  const parts = list.replace(/\s*[-–]\s*/g, "-").match(/[^\s,;]+/g);
+  if (!parts) return cards;
+  if (!parts.every((part) => /^\d+(-\d+)?$/.test(part))) return [];
+  const ranges = parts.map((part) => part.split("-").map(Number));
+  return cards.filter(({ id }) =>
+    ranges.some(([first, last = first]) => id >= first && id <= last),
+  );
+}
+
 /** Everybody who joined with the invite link, with the numbers of their cards. */
 export function playersIn(cards: PlayerCard[]) {
   const players = new Map<

@@ -78,7 +78,7 @@ export default function JoinForm({
         <p>
           {again
             ? "You are not in the game anymore. You can join again."
-            : "Type your name to get your bingo card on this phone."}
+            : "Type your name to play bingo on this phone."}
         </p>
         <label className="flex flex-col gap-2 font-bold">
           Your name

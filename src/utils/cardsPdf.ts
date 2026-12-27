@@ -146,6 +146,7 @@ export const makeCardsPdf = async (
   cards: PlayerCard[],
   title: string,
   design: CardDesign,
+  print: boolean,
 ) => {
   await document.fonts.load("40px Limelight");
   await document.fonts.load("500 40px Barlow");
@@ -181,5 +182,7 @@ export const makeCardsPdf = async (
       MARGIN + Math.floor(place / 2) * (HEIGHT + GAP),
     );
   }
+  // Opens the print window as soon as the PDF is open.
+  if (print) doc.autoPrint();
   return doc.output("blob");
 };
