@@ -27,7 +27,7 @@ import {
   type CardMode,
   type SoundSettings,
 } from "@/utils/settings";
-import { isBallList, isPattern } from "@/utils/snapshot";
+import { isBallList, isPattern, isRound, type Winner } from "@/utils/snapshot";
 import { setSound as applySound } from "@/utils/sound";
 
 interface AppContextProps {
@@ -53,13 +53,17 @@ interface AppContextProps {
   setPublicAddress: (address: string) => void;
   history: FinishedGame[];
   setHistory: Dispatch<SetStateAction<FinishedGame[]>>;
-  /** True from Finalize until the organizer sets up a new game. */
+  /** True from Start the game until the organizer sets up a new one. */
   live: boolean;
   setLive: (live: boolean) => void;
-  celebrating: boolean;
-  setCelebrating: (celebrating: boolean) => void;
+  /** The winners on the BINGO! screen, or null when it is closed. */
+  celebrating: Winner[] | null;
+  setCelebrating: (winners: Winner[] | null) => void;
   effects: EffectId[];
   setEffects: (effects: EffectId[]) => void;
+  /** Changes with every new game. */
+  round: number;
+  setRound: Dispatch<SetStateAction<number>>;
 }
 
 interface PlayerCardsContextProps {
@@ -160,12 +164,13 @@ const AppProvider = ({ children }: { children: ReactNode }) => {
   );
   const history = useMemo(() => readHistory(savedHistory), [savedHistory]);
   const [live, setLive] = useLocalStorage("bingo-live", false, isBoolean);
-  const [celebrating, setCelebrating] = useState(false);
+  const [celebrating, setCelebrating] = useState<Winner[] | null>(null);
   const [effects, setEffects] = useLocalStorage<EffectId[]>(
     "bingo-effects",
     defaultEffects,
     isEffects,
   );
+  const [round, setRound] = useLocalStorage("bingo-round", Date.now(), isRound);
 
   const enabledLetters = useMemo(() => lettersIn(bingoCard), [bingoCard]);
   const board = useMemo(
@@ -223,6 +228,8 @@ const AppProvider = ({ children }: { children: ReactNode }) => {
         setCelebrating,
         effects,
         setEffects,
+        round,
+        setRound,
       }}
     >
       <BoardContext.Provider value={board}>

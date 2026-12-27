@@ -169,7 +169,7 @@ const updateAll = () => {
 window.addEventListener("pointerdown", updateAll);
 window.addEventListener("keydown", updateAll);
 
-/** The music while playing waits until the event is finalized. */
+/** The music while playing waits until the game is started. */
 export const setInGame = (isInGame: boolean) => {
   inGame = isInGame;
   updateAll();

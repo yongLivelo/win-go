@@ -2,6 +2,7 @@ import { useRef, type RefObject } from "react";
 import { Menu } from "lucide-react";
 import { useAppContext } from "@/AppContext";
 import { Button } from "@/components/ui/button";
+import useReports from "@/hooks/useReports";
 import { cn } from "@/lib/utils";
 import { MAX_TITLE } from "@/utils/snapshot";
 
@@ -26,6 +27,9 @@ export default function Header({
   menuRef: RefObject<HTMLButtonElement>;
 }) {
   const { title, setTitle, live } = useAppContext();
+  const reports = useReports().filter(
+    ({ status }) => status === "waiting",
+  ).length;
   const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({
     dashboard: null,
     game: null,
@@ -56,7 +60,9 @@ export default function Header({
             tabIndex={tab === t.id ? 0 : -1}
             onKeyDown={onTabKeyDown}
             disabled={t.id === "game" && !live}
-            title={t.id === "game" && !live ? "Finalize first" : undefined}
+            title={
+              t.id === "game" && !live ? "Start the game first" : undefined
+            }
             onClick={() => setTab(t.id)}
             className={cn(
               "min-h-11 border-b-4 border-transparent px-3 pt-1 font-bold text-ink/75 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-50 xl:px-4",
@@ -64,6 +70,12 @@ export default function Header({
             )}
           >
             {t.label}
+            {t.id === "game" && tab !== "game" && reports > 0 && (
+              <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-sm text-accent-ink">
+                {reports}
+                <span className="sr-only"> BINGO! reports</span>
+              </span>
+            )}
           </button>
         ))}
       </div>

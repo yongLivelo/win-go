@@ -7,15 +7,36 @@ import CalledBalls from "@/components/layout/CalledBalls";
 import Monitor from "@/components/layout/Monitor";
 import Pattern from "@/components/layout/Pattern/Pattern";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { lettersIn } from "@/utils/letters";
 import type { Snapshot } from "@/utils/snapshot";
+import CardGame from "./CardGame";
+import Invited from "./Invited";
+import Message from "./Message";
 import usePublicGame from "./usePublicGame";
 import useSound from "./useSound";
 
 // The TV window runs on the organizer's PC, which already plays the sound.
 const onOrganizerPc = location.hostname === "localhost";
 
-function Board({ game }: { game: Snapshot }) {
+/** "join" for the invite link, the secret of one card, or "" to only watch. */
+const link = location.hash.slice(1);
+
+function Board() {
+  return (
+    <main className="grid min-h-0 flex-1 gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_28vw] lg:grid-rows-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="player-board min-h-0 lg:row-span-2">
+        <Monitor />
+      </div>
+      <Pattern />
+      <div className="order-first min-h-0 lg:order-none">
+        <CalledBalls />
+      </div>
+    </main>
+  );
+}
+
+function Game({ game }: { game: Snapshot }) {
   const board = useMemo(
     () => ({
       calledBalls: game.calledBalls,
@@ -27,20 +48,29 @@ function Board({ game }: { game: Snapshot }) {
 
   return (
     <BoardContext.Provider value={board}>
-      <main className="grid min-h-0 flex-1 gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_28vw] lg:grid-rows-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <div className="player-board min-h-0 lg:row-span-2">
-          <Monitor />
-        </div>
-        <Pattern />
-        <div className="order-first min-h-0 lg:order-none">
-          <CalledBalls />
-        </div>
-      </main>
+      {link === "join" ? (
+        <Invited game={game} board={<Board />} />
+      ) : link ? (
+        <CardGame
+          key={game.round}
+          token={link}
+          game={game}
+          board={<Board />}
+          gone={
+            <Message
+              title="This card is not in the game"
+              text="Ask the organizer for a new QR code."
+            />
+          }
+        />
+      ) : (
+        <Board />
+      )}
     </BoardContext.Provider>
   );
 }
 
-/** What everybody with the link sees. It only shows, it cannot change. */
+/** What everybody with a link sees: the board, or also their own card. */
 export default function PlayerPage() {
   const { game, connection } = usePublicGame();
   const sound = useSound(game);
@@ -57,13 +87,16 @@ export default function PlayerPage() {
     <div className="isolate flex min-h-dvh flex-col lg:h-dvh">
       <Backdrop />
       <header className="flex shrink-0 items-center justify-center gap-3 border-b border-accent/50 bg-page px-3 py-2 lg:h-[--header] lg:py-0">
-        <h1 className="line-clamp-2 text-balance text-center font-title text-2xl leading-tight text-title [overflow-wrap:anywhere] lg:line-clamp-1 lg:text-[clamp(1.6rem,4.4vh,3rem)]">
+        <h1 className="line-clamp-2 text-balance text-center font-title text-xl leading-tight text-title [overflow-wrap:anywhere] lg:line-clamp-1 lg:text-[clamp(1.6rem,4.4vh,3rem)]">
           {title}
         </h1>
         {!onOrganizerPc && connection !== "wrong-link" && (
           <Button
-            variant={sound.on ? "secondary" : "default"}
-            className="shrink-0"
+            variant="secondary"
+            className={cn(
+              "shrink-0 border px-3",
+              sound.on ? "border-transparent" : "border-accent",
+            )}
             onClick={sound.toggle}
           >
             {sound.on ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}
@@ -77,8 +110,8 @@ export default function PlayerPage() {
           title="This link no longer works"
           text="Ask the organizer for the new link."
         />
-      ) : game?.started ? (
-        <Board game={game} />
+      ) : game && (link || game.started) ? (
+        <Game game={game} />
       ) : (
         <Message
           title="Waiting for the game to start"
@@ -88,7 +121,7 @@ export default function PlayerPage() {
 
       {game?.celebrating && connection !== "wrong-link" && (
         <div role="alert" className="fixed inset-0 z-30 bg-page">
-          <BingoSplash effects={game.effects} />
+          <BingoSplash effects={game.effects} winners={game.celebrating} />
         </div>
       )}
       <div role="status">
@@ -99,19 +132,5 @@ export default function PlayerPage() {
         )}
       </div>
     </div>
-  );
-}
-
-function Message({ title, text }: { title: string; text: string }) {
-  return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-      <div className="ball mb-4 size-32 lg:size-56">
-        <div className="ball-face pt-[4%] text-[42cqw]">?</div>
-      </div>
-      <h2 className="text-balance font-title text-3xl text-title lg:text-6xl">
-        {title}
-      </h2>
-      <p className="text-lg text-ink/80 lg:text-3xl">{text}</p>
-    </main>
   );
 }

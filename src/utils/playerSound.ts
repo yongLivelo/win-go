@@ -6,7 +6,7 @@ export type PlayerSound = number | "bingo" | "stop" | null;
 /** What a phone plays after an update: only news, never the past. */
 export const soundFor = (before: Game | null, after: Game): PlayerSound => {
   if (!before) return null;
-  if (after.celebrating !== before.celebrating) {
+  if (!after.celebrating !== !before.celebrating) {
     return after.celebrating ? "bingo" : "stop";
   }
   const balls = after.calledBalls.length;

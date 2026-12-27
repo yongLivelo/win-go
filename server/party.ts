@@ -2,6 +2,7 @@ import type { Server } from "node:http";
 import { connect } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createCardDesk } from "./cardDesk.ts";
 import {
   createEventCode,
   createOrganizerServer,
@@ -64,6 +65,9 @@ const answersOnIpv6 = (on: number) =>
 
 const code = createEventCode(path.join(here, "event-code.local"));
 const state = createState();
+const desk = createCardDesk(
+  createEventCode(path.join(here, "card-key.local")).get(),
+);
 
 if (await answersOnIpv6(port)) taken("ORGANIZER_PORT", port);
 await listen(
@@ -71,6 +75,7 @@ await listen(
     files: organizerFiles(dist),
     code,
     state,
+    desk,
     port,
     playerPort,
   }),
@@ -79,7 +84,7 @@ await listen(
   "127.0.0.1",
 );
 await listen(
-  createPlayerServer({ files: playerFiles(dist), code, state }),
+  createPlayerServer({ files: playerFiles(dist), code, state, desk }),
   "PLAYER_PORT",
   playerPort,
 );
@@ -91,7 +96,7 @@ console.log(`
 Win Go is running. Keep this terminal open.
 
   Dashboard (only on this PC):  http://localhost:${port}
-  Player link (same Wi-Fi):     ${links.join("\n                                ") || "this PC is not on a network"}
+  Display link (same Wi-Fi):    ${links.join("\n                                ") || "this PC is not on a network"}
 
   To let anyone on the internet open the player page, run in a second terminal:
     tailscale funnel --https=8443 ${playerPort}

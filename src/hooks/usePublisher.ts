@@ -1,28 +1,51 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useAppContext } from "@/AppContext";
+import { useAppContext, usePlayerCards } from "@/AppContext";
+import type { Published, PublishState } from "@/PublisherContext";
 import useInterval from "@/hooks/useInterval";
+import { addPlayers } from "@/utils/cards";
 import { later } from "@/utils/timeout";
+import type { Decision, Report } from "@/utils/reports";
 import { session, takeControl } from "@/utils/session";
 import { MAX_TITLE, type Snapshot } from "@/utils/snapshot";
 
 const RESEND = 2000;
+const NOTHING_SENT = { cards: "", version: "" };
 
-/** "refused": another window was first. "lost": another window took over. */
-export type PublishState = "ok" | "unreachable" | "refused" | "lost";
+const post = (url: string, body: string, signal: AbortSignal) =>
+  fetch(url, {
+    method: "POST",
+    headers: { "X-Session": session },
+    body,
+    signal,
+  });
 
 /**
  * Sends the public part of the game to the server on every change, and again
- * every 2 seconds, to keep control and in case the server was restarted.
+ * every 2 seconds, to keep control and in case the server was restarted. The
+ * answers bring the players who joined and the BINGO! reports from phones.
  * Without control it is silent, so it never takes the players' screens by itself.
  */
-export default function usePublisher() {
-  const { title, theme, bingoCard, calledBalls, live, celebrating, effects } =
-    useAppContext();
+export default function usePublisher(): Published {
+  const {
+    title,
+    theme,
+    bingoCard,
+    calledBalls,
+    live,
+    celebrating,
+    effects,
+    round,
+    cardMode,
+  } = useAppContext();
+  const { playerCards, setPlayerCards } = usePlayerCards();
   const [state, setState] = useState<PublishState>("ok");
+  const [links, setLinks] = useState<Published["links"]>({});
+  const [reports, setReports] = useState<Report[]>([]);
   const hadControl = useRef(false);
   const silent = useRef(false);
   const sending = useRef(false);
   const waiting = useRef(false);
+  const onServer = useRef(NOTHING_SENT);
 
   const snapshot = useMemo(
     () =>
@@ -32,12 +55,28 @@ export default function usePublisher() {
         theme,
         pattern: bingoCard,
         calledBalls: live ? calledBalls : [],
-        celebrating: live && celebrating,
+        celebrating: live ? celebrating : null,
         effects,
+        round,
+        joinable: cardMode === "app",
       } satisfies Snapshot),
-    [title, theme, bingoCard, calledBalls, live, celebrating, effects],
+    [
+      title,
+      theme,
+      bingoCard,
+      calledBalls,
+      live,
+      celebrating,
+      effects,
+      round,
+      cardMode,
+    ],
   );
-  const latest = useRef(snapshot);
+  const cards = useMemo(
+    () => JSON.stringify(cardMode === "app" ? playerCards : []),
+    [cardMode, playerCards],
+  );
+  const latest = useRef({ snapshot, cards });
 
   // One request at a time, so an old snapshot never arrives after a new one.
   const send = useCallback(async () => {
@@ -52,18 +91,35 @@ export default function usePublisher() {
       const abort = new AbortController();
       const cancel = later(() => abort.abort(), 3000);
       try {
-        const response = await fetch("api/snapshot", {
-          method: "POST",
-          headers: { "X-Session": session },
-          body: latest.current,
-          signal: abort.signal,
-        });
+        const { snapshot, cards } = latest.current;
+        const response = await post("api/snapshot", snapshot, abort.signal);
         if (response.status === 409) {
           silent.current = true;
+          onServer.current = NOTHING_SENT;
+          setLinks({});
+          setReports([]);
           setState(hadControl.current ? "lost" : "refused");
+        } else if (!response.ok) {
+          setState("unreachable");
         } else {
-          if (response.ok) hadControl.current = true;
-          setState(response.ok ? "ok" : "unreachable");
+          hadControl.current = true;
+          setState("ok");
+          const answer = await response.json();
+          setReports((last) =>
+            JSON.stringify(last) === JSON.stringify(answer.reports)
+              ? last
+              : answer.reports,
+          );
+          if (answer.joined.length) {
+            setPlayerCards((cards) => addPlayers(cards, answer.joined));
+          }
+          const { version } = onServer.current;
+          if (cards !== onServer.current.cards || answer.cards !== version) {
+            const sent = await post("api/cards", cards, abort.signal);
+            const made = await sent.json();
+            onServer.current = { cards, version: made.version };
+            setLinks(made.links);
+          }
         }
       } catch {
         setState("unreachable");
@@ -71,22 +127,42 @@ export default function usePublisher() {
       cancel();
     } while (waiting.current && !silent.current);
     sending.current = false;
-  }, []);
+  }, [setPlayerCards]);
 
   useEffect(() => {
-    latest.current = snapshot;
+    latest.current = { snapshot, cards };
     void send();
-  }, [snapshot, send]);
+  }, [snapshot, cards, send]);
   useInterval(send, RESEND, true);
 
-  const takeOver = async () => {
+  const takeOver = useCallback(async () => {
     const taken = await takeControl();
     if (taken) {
       silent.current = false;
       await send();
     }
     return taken;
-  };
+  }, [send]);
 
-  return { state, takeOver };
+  /** Accepts or rejects a report. False when the server did not answer. */
+  const decide = useCallback(
+    async (decision: Decision) => {
+      const decided = await post(
+        "api/reports",
+        JSON.stringify(decision),
+        AbortSignal.timeout(3000),
+      ).then(
+        (response) => response.ok,
+        () => false,
+      );
+      await send();
+      return decided;
+    },
+    [send],
+  );
+
+  return useMemo(
+    () => ({ state, takeOver, links, reports, decide }),
+    [state, takeOver, links, reports, decide],
+  );
 }

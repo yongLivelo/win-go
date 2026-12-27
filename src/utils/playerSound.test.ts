@@ -4,7 +4,7 @@ import { soundFor } from "./playerSound.ts";
 
 const game = (calledBalls: number[], celebrating = false) => ({
   calledBalls,
-  celebrating,
+  celebrating: celebrating ? [] : null,
 });
 
 test("phones play only news", () => {

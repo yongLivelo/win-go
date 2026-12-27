@@ -9,7 +9,7 @@ export default function Current() {
     <BingoBall
       key={lastCalledBall}
       ballNumber={lastCalledBall}
-      className="size-32 animate-[ball-in_600ms_ease-out] lg:size-[min(96cqh,58cqw)]"
+      className="size-[var(--ball,8rem)] animate-[ball-in_600ms_ease-out] lg:size-[min(96cqh,58cqw)]"
       faceClassName="animate-[face-roll_600ms_ease-out] flex-col text-[43cqw] [&>span:first-child]:text-[0.5em]"
     />
   );

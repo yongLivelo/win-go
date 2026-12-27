@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  addPlayers,
+  cardLabel,
   generateCards,
   isPlayerCards,
   verifyCard,
   winningCards,
-  cardLabel,
 } from "./cards.ts";
 
 const pattern = (marks: Record<string, boolean[]>) => marks;
@@ -137,4 +138,24 @@ test("winningCards returns completed cards earliest first", () => {
 test("cardLabel formats number and name", () => {
   assert.equal(cardLabel({ ...card, name: "Ana" }), "Card No. 001 (Ana)");
   assert.equal(cardLabel({ ...card, id: 12, name: "" }), "Card No. 012");
+});
+
+test("everybody who joined gets one card, also when told twice", () => {
+  const printed = generateCards(2, 4);
+  const joined = [
+    { token: "a".repeat(32), name: "Ana" },
+    { token: "b".repeat(32), name: "Ben" },
+  ];
+  const cards = addPlayers(printed, joined);
+  assert.deepEqual(
+    cards.map(({ id, name }) => [id, name]),
+    [
+      [4, ""],
+      [5, ""],
+      [6, "Ana"],
+      [7, "Ben"],
+    ],
+  );
+  assert.ok(isPlayerCards(cards));
+  assert.equal(addPlayers(cards, joined), cards);
 });

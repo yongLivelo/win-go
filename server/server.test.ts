@@ -5,6 +5,8 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test, { after, before } from "node:test";
+import { generateCards } from "../src/utils/cards.ts";
+import { createCardDesk } from "./cardDesk.ts";
 import {
   createControl,
   createEventCode,
@@ -22,8 +24,10 @@ const snapshot = {
   theme: "gold",
   pattern: { B: [true, ...none.slice(1)], I: none, N: none, G: none, O: none },
   calledBalls: [1, 75],
-  celebrating: false,
+  celebrating: null,
   effects: ["confetti"],
+  round: 1,
+  joinable: true,
 };
 
 const page = (body: string) => ({ type: "text/html", body: Buffer.from(body) });
@@ -31,9 +35,10 @@ const folder = mkdtempSync(path.join(tmpdir(), "win-go-"));
 const codeFile = path.join(folder, "code");
 const code = createEventCode(codeFile);
 const state = createState();
+const desk = createCardDesk("key");
 const playerPages: Files = new Map([["player.html", page("player")]]);
 const organizerPages: Files = new Map([["index.html", page("dashboard")]]);
-const player = createPlayerServer({ files: playerPages, code, state });
+const player = createPlayerServer({ files: playerPages, code, state, desk });
 let organizer: Server;
 let organizerPort = 0;
 
@@ -44,7 +49,7 @@ const open = (server: Server, port = 0) =>
 before(async () => {
   await open(player);
   // The organizer checks its own port in Host, so it must know it beforehand.
-  const probe = createPlayerServer({ files: playerPages, code, state });
+  const probe = createPlayerServer({ files: playerPages, code, state, desk });
   await open(probe);
   organizerPort = portOf(probe);
   await new Promise((resolve) => probe.close(resolve));
@@ -52,6 +57,7 @@ before(async () => {
     files: organizerPages,
     code,
     state,
+    desk,
     port: organizerPort,
     playerPort: portOf(player),
   });
@@ -117,7 +123,7 @@ test("before the first snapshot the player gets 503, not an empty game", async (
 });
 
 test("a snapshot reaches the player, then 304 until it changes", async () => {
-  assert.equal((await post(snapshot)).status, 204);
+  assert.equal((await post(snapshot)).status, 200);
   const url = `/${code.get()}/state`;
   const first = await ask(player, url);
   const { version, ...rest } = JSON.parse(first.body);
@@ -147,7 +153,12 @@ test("private or broken data is refused and the old snapshot stays", async () =>
     { ...snapshot, calledBalls: [5, 5] },
     { ...snapshot, calledBalls: ["1"] },
     { ...snapshot, celebrating: "Ana" },
+    { ...snapshot, celebrating: [{ id: 1, name: "Ana", grid: [] }] },
+    { ...snapshot, celebrating: Array(21).fill({ id: 1, name: "Ana" }) },
+    { ...snapshot, joinable: 1 },
     { ...snapshot, effects: ["Ana"] },
+    { ...snapshot, round: -1 },
+    { ...snapshot, round: "1" },
     { ...snapshot, effects: ["horns", "horns"] },
     { started: true },
     null,
@@ -233,7 +244,7 @@ test("no path escapes the list of files", async () => {
   }
 });
 
-test("the player side only reads", async () => {
+test("without a card the player side only reads", async () => {
   for (const method of ["POST", "PUT", "DELETE", "PATCH", "OPTIONS"]) {
     const answer = await ask(player, `/${code.get()}/state`, { method });
     assert.equal(answer.status, 405, method);
@@ -289,7 +300,7 @@ test("a refused window changes nothing until it takes over", async () => {
   const theirs = { ...snapshot, title: "Theirs" };
   const shown = async () => (await ask(player, `/${code.get()}/state`)).body;
 
-  assert.equal((await post(mine)).status, 204);
+  assert.equal((await post(mine)).status, 200);
   assert.equal((await post(theirs, other)).status, 409);
   const link = code.get();
   const renew = { method: "POST", headers: other };
@@ -302,7 +313,7 @@ test("a refused window changes nothing until it takes over", async () => {
   const evil = { ...other, Origin: "https://evil.example" };
   assert.equal((await takeOver(evil)).status, 403);
   assert.equal((await takeOver(other)).status, 204);
-  assert.equal((await post(theirs, other)).status, 204);
+  assert.equal((await post(theirs, other)).status, 200);
   assert.equal((await post(mine)).status, 409);
   assert.equal(JSON.parse(await shown()).title, "Theirs");
   assert.doesNotMatch(await shown(), /aaaa|bbbb|session/i);
@@ -358,4 +369,133 @@ test("only a Funnel to the player port counts as the public address", () => {
   assert.equal(funnelAddress(funnel, 5173), null);
   assert.equal(funnelAddress(web("pc.ts.net:443", 8787), 8787), null);
   assert.equal(funnelAddress({}, 8787), null);
+});
+
+const sendTo = (url: string, value: unknown) =>
+  ask(organizer, url, {
+    method: "POST",
+    headers: ours(),
+    body: JSON.stringify(value),
+  });
+const newCards = (count: number) => generateCards(count, 1);
+
+test("a card opens only with its own link", async () => {
+  const cards = newCards(2);
+  const openCard = (token: string) =>
+    ask(player, `/${code.get()}/card/${token}`);
+  const { links } = JSON.parse((await sendTo("/api/cards", cards)).body);
+  assert.match(links[1], /^[0-9a-f]{32}$/);
+  assert.notEqual(links[1], links[2]);
+  assert.deepEqual(JSON.parse((await openCard(links[2])).body), {
+    ...cards[1],
+    report: null,
+  });
+  assert.equal((await openCard("0".repeat(32))).status, 404);
+  const wrongCode = await ask(player, `/wrong/card/${links[1]}`);
+  assert.equal(wrongCode.status, 404);
+
+  for (const bad of [
+    [{ ...cards[0], token: "short" }],
+    [{ id: 1, grid: [[1]] }],
+    [null],
+    {},
+    newCards(501),
+  ]) {
+    assert.equal((await sendTo("/api/cards", bad)).status, 400);
+  }
+  assert.equal((await sendTo("/api/cards", newCards(500))).status, 200);
+  // A new card with an old number needs its own link.
+  assert.equal((await openCard(links[1])).status, 404);
+});
+
+test("players report BINGO! and only the organizer sees and decides", async () => {
+  await post(snapshot);
+  const { links } = JSON.parse((await sendTo("/api/cards", newCards(3))).body);
+  const bingo = (id: number, round = 1, method = "POST") =>
+    ask(player, `/${code.get()}/card/${links[id]}/bingo?round=${round}`, {
+      method,
+    });
+  const reports = async () => JSON.parse((await post(snapshot)).body).reports;
+
+  assert.equal((await bingo(1, 7)).status, 409);
+  assert.equal((await bingo(1, 1, "GET")).status, 404);
+  const plain = `/${code.get()}/card/${links[1]}`;
+  assert.equal((await ask(player, plain, { method: "POST" })).status, 405);
+  assert.deepEqual(await reports(), []);
+
+  for (const id of [2, 1, 2]) await bingo(id);
+  assert.deepEqual(await reports(), [
+    { id: 2, calls: 2, status: "waiting" },
+    { id: 1, calls: 2, status: "waiting" },
+  ]);
+  const shown = (await ask(player, `/${code.get()}/state`)).body;
+  assert.doesNotMatch(shown, /report|waiting/);
+
+  const decide = (id: number, status: string) =>
+    sendTo("/api/reports", { id, status });
+  assert.equal((await decide(2, "accepted")).status, 204);
+  assert.equal((await decide(1, "rejected")).status, 204);
+  assert.equal((await decide(1, "waiting")).status, 400);
+  // Nobody reported this card, for example right after a server restart.
+  assert.equal((await decide(99, "accepted")).status, 400);
+  assert.equal(JSON.parse((await ask(player, plain)).body).report, "rejected");
+  // A rejected player can try again, an accepted one stays accepted.
+  assert.equal(JSON.parse((await bingo(1)).body).report, "waiting");
+  assert.equal(JSON.parse((await bingo(2)).body).report, "accepted");
+
+  const next = await post({ ...snapshot, round: 2, calledBalls: [] });
+  assert.deepEqual(JSON.parse(next.body).reports, []);
+  assert.equal((await bingo(1, 2)).status, 409, "no ball was called yet");
+  await post(snapshot);
+});
+
+test("players join once with a name nobody else has", async () => {
+  await sendTo("/api/cards", [{ ...newCards(1)[0], name: "Lola" }]);
+  const open = { ...snapshot, started: false, calledBalls: [] };
+  const joined = async () => JSON.parse((await post(open)).body).joined;
+  await post(open);
+  const [ana, ben, cat] = ["a", "b", "c"].map((letter) => letter.repeat(32));
+  const join = (token: string, name: string) =>
+    ask(player, `/${code.get()}/card/${token}/join`, {
+      method: "POST",
+      body: name,
+    });
+
+  assert.equal(
+    JSON.parse((await join(ana, "  Ana \n Cruz ")).body).name,
+    "Ana Cruz",
+  );
+  // Also when the first answer got lost and the phone sends it again.
+  assert.equal((await join(ana, "Ana Cruz")).status, 200);
+  for (const taken of ["ana  cruz", "ANA CRUZ", "Ana\u200b Cruz", "lola"]) {
+    assert.equal((await join(ben, taken)).status, 409, taken);
+  }
+  for (const bad of ["", "  ", "\u200b", "x".repeat(41)]) {
+    assert.equal((await join(ben, bad)).status, 400, bad);
+  }
+  assert.equal((await join(ben, "x".repeat(2000))).status, 413);
+  assert.deepEqual(await joined(), [{ token: ana, name: "Ana Cruz" }]);
+
+  // Waiting for a card, then playing it with the secret of the phone.
+  const own = `/${code.get()}/card/${ana}`;
+  assert.equal((await ask(player, own)).status, 503);
+  const card = { ...generateCards(1, 2)[0], name: "Ana Cruz", token: ana };
+  const { links } = JSON.parse((await sendTo("/api/cards", [card])).body);
+  assert.equal(links[2], ana);
+  assert.deepEqual(await joined(), []);
+  assert.equal(JSON.parse((await ask(player, own)).body).name, "Ana Cruz");
+  const shown = (await ask(player, `/${code.get()}/state`)).body;
+  assert.doesNotMatch(shown, /Ana/);
+
+  // Closed after the first ball, and when players bring their own cards.
+  await post({ ...open, started: true, calledBalls: [7] });
+  assert.equal((await join(cat, "Cat")).status, 403);
+  assert.equal((await join(ana, "Ana Cruz")).status, 200);
+  await post({ ...open, joinable: false });
+  assert.equal((await join(cat, "Cat")).status, 403);
+
+  await post(open);
+  await sendTo("/api/cards", newCards(500));
+  assert.equal((await join(cat, "Cat")).status, 507);
+  await post(snapshot);
 });

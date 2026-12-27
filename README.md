@@ -1,6 +1,6 @@
 # Win Go
 
-Win Go calls the balls for a bingo party. You run the game on one PC, the TV shows the board, and everybody can follow along on their phone. It can also print bingo cards and tell you, privately, who has won.
+Win Go calls the balls for a bingo party. You run the game on one PC, the TV shows the board, and everybody can follow along on their phone. It can also make bingo cards, to print or to play on a phone, and tell you, privately, who has won.
 
 ## Contents
 
@@ -9,20 +9,22 @@ Win Go calls the balls for a bingo party. You run the game on one PC, the TV sho
 3. Set up, once: [Arch Linux](#set-up-on-arch-linux) or [Windows 10](#set-up-on-windows-10)
 4. [Rehearse before the party](#rehearse-before-the-party)
 5. [Party night](#party-night)
-6. [Shortcut keys](#shortcut-keys)
-7. [What players can see](#what-players-can-see)
-8. [If something goes wrong](#if-something-goes-wrong)
-9. [Update, move or remove Win Go](#update-move-or-remove-win-go)
-10. [For developers](#for-developers)
+6. [Playing on a phone](#playing-on-a-phone)
+7. [Shortcut keys](#shortcut-keys)
+8. [What players can see](#what-players-can-see)
+9. [If something goes wrong](#if-something-goes-wrong)
+10. [Update, move or remove Win Go](#update-move-or-remove-win-go)
+11. [For developers](#for-developers)
 
 ## How it works
 
-Win Go runs on your PC. It has two sides:
+Win Go runs on your PC. It has your side, and links for everyone else:
 
-| Side        | Address                                   | Who can open it                                     |
-| ----------- | ----------------------------------------- | --------------------------------------------------- |
-| Your side   | <http://localhost:5173>                   | Only you, on this PC                                |
-| Player side | The player link, with a secret code in it | Everyone you give the link to. They can only watch. |
+| Side      | Address                                    | Who can open it                                                               |
+| --------- | ------------------------------------------ | ----------------------------------------------------------------------------- |
+| Your side | <http://localhost:5173>                    | Only you, on this PC                                                          |
+| Display   | The display link, with a secret code in it | Everyone you give the link to. They can only watch the board and the pattern. |
+| Invite    | The invite link, the same for all players  | Every player. They type their name, get a card, and report BINGO!.            |
 
 There are two ways to let players in. Set up the one you need, or both:
 
@@ -117,7 +119,9 @@ sudo tailscale set --operator=$USER
 
 `tailscale up` shows a link. Open it and sign in. If `tailscaled` does not start, restart the PC and try again: `pacman` may have updated the kernel.
 
-**Rename the PC, if you like.** Its name is part of the public address, and it is also written in public certificate records that cannot be erased. Choose a name that says nothing about you, before you turn Funnel on for the first time:
+**Rename the PC, if you like.** Its name is part of the public address, and it is also written in public certificate records that cannot be erased. Choose a name that says nothing about you, before you turn Funnel on for the first time. If you already share other apps with `tailscale serve`, their address changes too: run their `tailscale serve` command again after this step, and open them at the new address.
+
+To rename:
 
 ```sh
 tailscale set --hostname=PC-NAME
@@ -133,9 +137,9 @@ The first time, it shows a link where you must allow Funnel. Then it shows your 
 
 Type the command exactly. 8787 is the player page. Never use 5173, which is your control side. Do not leave out `--https=8443`: without it, Tailscale uses port 443, where you may already share something else.
 
-**Use the address.** On the Win Go Dashboard, press **Detect** next to "Public address", or paste the address there. The player link and QR code now use it.
+**Use the address.** On the Win Go Dashboard, press **Detect** next to "Public address", or paste the address there. All links and QR codes now use it.
 
-**Test it.** Open the player link on a phone with Wi-Fi off, using mobile data. A new address can take up to 10 minutes to work.
+**Test it.** Open the display link on a phone with Wi-Fi off, using mobile data. A new address can take up to 10 minutes to work.
 
 **Turn it off.** Press Ctrl+C in the second terminal, then check:
 
@@ -200,7 +204,9 @@ This uses Tailscale Funnel, which is free. It gives your PC a public web address
 
 **Install and sign in, once.** Download the installer from <https://tailscale.com/download/windows> and run it. Right-click the Tailscale icon next to the clock (it can be behind the small arrow) and choose **Log in**. Command Prompt windows that were already open do not know the `tailscale` command yet, so open a new one.
 
-**Rename the PC, if you like.** Its name is part of the public address, and it is also written in public certificate records that cannot be erased. Choose a name that says nothing about you, before you turn Funnel on for the first time:
+**Rename the PC, if you like.** Its name is part of the public address, and it is also written in public certificate records that cannot be erased. Choose a name that says nothing about you, before you turn Funnel on for the first time. If you already share other apps with `tailscale serve`, their address changes too: run their `tailscale serve` command again after this step, and open them at the new address.
+
+To rename:
 
 ```bat
 tailscale set --hostname=PC-NAME
@@ -218,9 +224,9 @@ The first time, it shows a link where you must allow Funnel. Then it shows your 
 
 Type the command exactly. 8787 is the player page. Never use 5173, which is your control side. Do not leave out `--https=8443`: without it, Tailscale uses port 443, where you may already share something else.
 
-**Use the address.** On the Win Go Dashboard, press **Detect** next to "Public address", or paste the address there. The player link and QR code now use it.
+**Use the address.** On the Win Go Dashboard, press **Detect** next to "Public address", or paste the address there. All links and QR codes now use it.
 
-**Test it.** Open the player link on a phone with Wi-Fi off, using mobile data. A new address can take up to 10 minutes to work.
+**Test it.** Open the display link on a phone with Wi-Fi off, using mobile data. A new address can take up to 10 minutes to work.
 
 **Turn it off.** Press Ctrl+C in the second Command Prompt, then check:
 
@@ -239,7 +245,8 @@ Play one short game with the real TV, speakers, printer and a few phones:
 - [ ] Win Go starts, and the Dashboard opens at <http://localhost:5173>.
 - [ ] You hear the shaker and the voice from the right speakers.
 - [ ] The TV window fills the TV.
-- [ ] A phone on your Wi-Fi opens the player link and shows each new ball.
+- [ ] A phone on your Wi-Fi opens the display link and shows each new ball.
+- [ ] Another phone scans the invite QR code and joins with a name, and you see that name on the Dashboard. After you start, it marks a number and reports BINGO!, and you see the report.
 - [ ] A phone with Wi-Fi off opens the public link, if you use one.
 - [ ] You can read a printed card, and **Verify card** finds its number.
 - [ ] The PC stays awake for as long as the party lasts.
@@ -249,19 +256,35 @@ Then press **Reset**. Keep the cards you printed.
 ## Party night
 
 1. **Start.** Connect the TV as a second screen (extend, not duplicate). Start Win Go and open <http://localhost:5173>.
-2. **Set up the event** on the Dashboard: title, date, theme, winning pattern, and sound. There is built-in music **while playing**, which starts after you finalize and gets quieter while a ball is called, and **while celebrating**. Press **Use my own** to choose your own file, or untick **Music** or **BINGO! music** for silence. When you press **Celebrate**, the BINGO! music starts from its beginning and the other pauses, until you press **Back to the game**. Both play only on your PC.
+2. **Set up the event** on the Dashboard: title, date, theme, winning pattern, and sound. There is built-in music **while playing**, which starts with the game and gets quieter while a ball is called, and **while celebrating**. Press **Use my own** to choose your own file, or untick **Music** or **BINGO! music** for silence. When you press **Celebrate**, the BINGO! music starts from its beginning and the other pauses, until you press **Back to the game**. Both play only on your PC.
    - **Celebration:** mix confetti, fireworks, balloons, streamers, golden rain, party lights, party horns, a drum roll and cheering. Press **Try it** to see and hear your mix. Players do not see this preview. The **Effects** slider sets how loud the effects are on your PC.
 3. **Choose the cards.**
    - **Their own cards:** players bring cards, and you check them yourself.
-   - **Cards from this app:** pick a design, type how many, and press **Create cards**. You can add names under **Cards and player names**. Press **Download PDF** and print it on A4 paper at 100%. There are 4 cards on each page.
-4. **Finalize.** Press **Finalize and get the link**. Until then, players see "Waiting for the game to start".
-5. **Share.** Press **Copy link** and send it, or let people scan the QR code. You find this window again under **Player link** in the game controls (key M).
-6. **TV.** Press **Open the TV window**, drag that window to the TV, click it and press F11.
-7. **Play.** Press **Call** for one ball, or **Auto** to keep calling. You can still change the settings.
+   - **Cards from this app:** players join with their phone, or you print cards, or both.
+4. **Invite players.** On the Dashboard, press **Invite players**. Everybody scans the same QR code, or you press **Copy link** and send it. They type their name, and the app gives each of them a card.
+   - You see who joined, with their card number, in that window and on the Dashboard. Press the X next to a name to remove a player.
+   - Every name can be used only once. "Lola" and " lola " count as the same, so the second one must add a last name or a nickname.
+   - Players can join until the first ball of a game is called. Later ones see the board, and can join after you press **Reset**.
+   - **For players without a phone:** open **Printed cards (optional)**, pick a design, type how many, and press **Create cards**. You can add names under **Cards and player names**. Press **Download PDF** and print on A4 paper at 100%. There are 4 cards on each page.
+5. **TV.** Press **Display link** on the Dashboard, then **Open the TV window**. Drag that window to the TV, click it and press F11. The same display link is for people who only watch the board and the pattern. You also find it in the game controls (key M).
+6. **Start.** When everybody has joined, press **Start the game**. The cards appear on the phones by themselves. Until then, players see that they are in and that the game has not started.
+7. **Play.** Press **Call** for one ball, or **Auto** to keep calling. A bar shows how long it takes until the next ball. Change the pause with the slider in the game controls (key M) or with ↑ and ↓, and the bar follows at once.
 8. **Check a winner.** Press **BINGO!**.
-   - With cards from this app, type the card number and press **Verify card**. If it is right, press **Celebrate**. A small notice such as "2 cards won" also tells you, only on your screen, that somebody has won. Press it to see which cards.
+   - **Reports from phones:** a button such as "2 BINGO! reports" appears, only on your screen. Press it. The app shows for each card if it is right or what is missing. Press **Accept** or **Reject**, and only that player sees your answer. There can be several winners: accept them all, then press **Celebrate**. Everybody then sees their names and card numbers, on the TV and the phones too, until you press **Back to the game**. A right report also stops **Auto**, so you can check it first.
+   - With printed cards from this app, type the card number and press **Verify card**. If it is right, press **Celebrate**. A small notice such as "2 cards won" also tells you, only on your screen, that somebody has won. Press it to see which cards.
    - With their own cards, compare the card with the board yourself, then press **Celebrate**.
 9. **Next game.** Open the game controls (key M) and press **Reset**. The finished game is saved under **Finished games** on the Dashboard. To change the event first, press **Set up a new game** on the Dashboard instead.
+
+## Playing on a phone
+
+For players who opened the invite link. It works best when the phone is upright.
+
+1. **Join.** Type your name and press **Join**. Keep the page open: your card appears when the game starts.
+2. **Mark.** Tap a number on your card after it was called. Tap it again to remove the mark. A number that was not called yet cannot be marked.
+3. **Look.** Press **Board and pattern** to see all called numbers and the pattern you need. Press **My card** to go back.
+4. **Win.** When your marks fill the pattern, press **BINGO!**. The organizer checks your card, and the answer appears on your phone. If your marks do not fill the pattern yet, the app asks you to press it again.
+
+Your card and marks stay after a refresh. You keep the same card in the next game, without the marks.
 
 ## Shortcut keys
 
@@ -282,11 +305,13 @@ They work on the Game screen.
 
 ## What players can see
 
-They **can** see the title, theme, winning pattern, called balls, and a full-screen BINGO! with your effects when you press Celebrate.
+They **can** see the title, theme, winning pattern, called balls, and a full-screen BINGO! with your effects when you press Celebrate. While that is open, they also see the names and card numbers of the winners. To show only the card number, leave the name of a printed card empty.
 
-They **cannot** see cards, names, who has won, how many cards won, or finished games. They cannot change anything or open your Dashboard, and their page is silent until they tap **Turn on sound**.
+A player who joined also sees their own card, and your answer to their own BINGO! report. Somebody who tries a name that is already used is told so.
 
-Anyone who has the link can watch and pass it on. The link stays the same after a restart. To stop an old link, press **Make a new link** in the Player link window.
+They **cannot** see other cards, the list of players, who has won before you celebrate, how many cards won, or finished games. Apart from their name, their own marks and their BINGO! report they cannot change or send anything, they cannot open your Dashboard, and their page is silent until they tap **Turn on sound**.
+
+Anyone who has a link can use it and pass it on. The links stay the same after a restart. To stop the old links, press **Make a new link** in the Display link window. The invite link changes too. Players keep their card when they open the new one on the same phone.
 
 ## If something goes wrong
 
@@ -294,6 +319,8 @@ Anyone who has the link can watch and pass it on. The link stays the same after 
 - **"Players are not updating".** The window with `npm run party` was closed or stopped. Start it again and the phones catch up by themselves. You can keep calling balls, but do not refresh your own page until it runs again.
 - **"Another browser is controlling the players' screens".** The Dashboard is open in two browsers, for example Chrome and Firefox, or in a private window. Only one of them can show its game to the players. Close the one you do not need, or press **Use this one instead** in the window you want. The other window then says "Another browser took over the players' screens". Each browser has its own game and cards, so continue in the one where you made the cards.
 - **Phones cannot open the link.** The Wi-Fi link works only on the same Wi-Fi, not on a guest network. Check the firewall step of your setup. If `npm run party` shows more than one link, try the others. For the public link, check that the Funnel window is still open. After **Make a new link**, only the newest link works.
+- **"The name is already taken", but it is the same player.** They use another phone or another browser, for example first inside a chat app and then in Safari. On the Dashboard, open **Cards and player names**, press **QR** next to their card, and let them scan it. Or remove the player with the X, and they can join again with a new card.
+- **"You are not in the game anymore" on a phone.** You removed that player or deleted all cards. They can join again.
 - **No sound on a phone.** Tap **Turn on sound** at the top of the player page. Phones need this tap again after a refresh, and sometimes after the screen was locked. Turn up the media volume. The sound can come about a second later than on your PC, so in the same room it is nicer to leave the phones silent. Music plays only on your PC.
 - **No sound on the PC.** Sound comes from your window, not from the TV window. Check **Voice** and **Shaker** in the settings, the volume of the PC, and which speakers it uses. With an HDMI cable, sound may go to the TV.
 - **Effects do not move.** The device is set to reduce motion or animations. Turn that off in its accessibility settings.
@@ -334,4 +361,4 @@ npm run party    # build, then start both servers
 
 With `npm run dev` there is no player page, so it always says "Players are not updating". The ports can be changed with the environment variables `ORGANIZER_PORT` and `PLAYER_PORT`.
 
-It is a React and TypeScript app built with Vite, plus a small Node server without a framework. The organizer's browser owns the game and keeps it in localStorage (the music file is in IndexedDB). On every change it sends a small public snapshot, defined in `src/utils/snapshot.ts`, to `server/`. That server has two listeners: one for the organizer, only on this PC, and one for players, which is read-only and serves just the files of `player.html` and the snapshot behind a secret code in the link. The player page (`src/player/`) asks for the snapshot about once a second. Cards, names, winners and history never leave the organizer's browser.
+It is a React and TypeScript app built with Vite, plus a small Node server without a framework. The organizer's browser owns the game and keeps it in localStorage (the music file is in IndexedDB). On every change it sends a small public snapshot, defined in `src/utils/snapshot.ts`, to `server/`. That server has two listeners: one for the organizer, only on this PC, and one for players behind a secret code in the link, which serves just the files of `player.html`, the snapshot, and to each player their own card. Players can send only their name to join and a BINGO! report for their own card (`server/cardDesk.ts`). A phone makes its own secret and joins with it; the organizer's browser then makes the card. The player page (`src/player/`) asks for the snapshot about once a second. The browser also sends the cards with the names to the server on this PC, which needs them to refuse double names. Players get only their own card, and the winners while you celebrate. The history never leaves the organizer's browser.

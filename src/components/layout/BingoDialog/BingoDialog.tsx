@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { CircleCheck, CircleX, Info } from "lucide-react";
 import { useAppContext, usePlayerCards } from "@/AppContext";
 import { Button } from "@/components/ui/button";
+import useReports from "@/hooks/useReports";
 import {
   cardLabel,
   formatCardNumber,
@@ -11,6 +13,7 @@ import {
 } from "@/utils/cards";
 import { LETTERS } from "@/utils/letters";
 import { renderBall } from "@/utils/renderBall";
+import Reports from "./Reports";
 
 function CardPreview({
   card,
@@ -72,7 +75,7 @@ export default function BingoDialog({
 }: {
   winnersOpen: boolean;
   onClose: () => void;
-  onCelebrate: () => void;
+  onCelebrate: (winners: PlayerCard[]) => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -86,6 +89,21 @@ export default function BingoDialog({
     dialogRef.current?.showModal();
     inputRef.current?.focus({ preventScroll: true });
   }, []);
+
+  /** Everybody accepted so far, and the card that was just verified. */
+  const accepted = useReports().filter(({ status }) => status === "accepted");
+  const celebrate = (verified: PlayerCard[] = []) =>
+    onCelebrate([
+      ...new Set([...accepted.map(({ card }) => card), ...verified]),
+    ]);
+
+  const showCard = (id: number) => {
+    flushSync(() => {
+      setQuery(String(id));
+      setSelectedId(id);
+    });
+    inputRef.current?.closest("form")?.scrollIntoView();
+  };
 
   const selectedCard: PlayerCard | undefined = useMemo(() => {
     if (selectedId == null) return undefined;
@@ -125,6 +143,8 @@ export default function BingoDialog({
           </Button>
         </div>
 
+        <Reports onShow={showCard} onCelebrate={() => celebrate()} />
+
         {cardMode === "own" || playerCards.length === 0 ? (
           <div className="border-t border-ink/20 pt-3">
             <p className="font-medium">
@@ -135,7 +155,7 @@ export default function BingoDialog({
             <p className="mt-1 text-sm text-ink/80">
               If the card is right, celebrate. Everybody sees BINGO!
             </p>
-            <Button size="lg" className="mt-3" onClick={onCelebrate}>
+            <Button size="lg" className="mt-3" onClick={() => celebrate()}>
               Celebrate
             </Button>
           </div>
@@ -192,7 +212,11 @@ export default function BingoDialog({
                         {result.callNumber}, {renderBall(result.ball)}
                         {result.ball}.
                       </p>
-                      <Button size="lg" className="mt-3" onClick={onCelebrate}>
+                      <Button
+                        size="lg"
+                        className="mt-3"
+                        onClick={() => celebrate([selectedCard])}
+                      >
                         Celebrate
                       </Button>
                     </div>
@@ -248,7 +272,8 @@ export default function BingoDialog({
                 {showWinners ? "Hide winners" : "Show winners"}
               </Button>
               <span className="text-sm text-ink/80">
-                Only on this screen. Players never see winners.
+                Only on this screen. Players see a winner only when you
+                celebrate.
               </span>
             </div>
             {showWinners && (

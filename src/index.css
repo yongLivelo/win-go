@@ -139,6 +139,16 @@
       linear-gradient(rgb(var(--panel)), rgb(var(--panel))) border-box;
   }
 
+  /* A square on a phone card, marked with a dauber. */
+  .daub {
+    background-image: radial-gradient(
+      closest-side,
+      rgb(var(--accent)) 94%,
+      transparent
+    );
+    color: rgb(var(--accent-ink));
+  }
+
   .ball {
     position: relative;
     display: grid;
@@ -339,10 +349,15 @@ html {
   color-scheme: dark;
 }
 
-/* The player page has nothing to press, so a phone can show the whole board. */
+/* The board on a phone has nothing to press, so all of it fits on the screen. */
 @media (max-width: 1023.98px) {
   .player-board .frame {
-    height: clamp(26rem, calc(100dvh - 15rem), 46rem);
+    --height: clamp(26rem, calc(100dvh - 15rem), 46rem);
+    height: var(--height);
+  }
+  /* 16 rows, so the numbers must shrink with them. */
+  .player-board .frame > * {
+    font-size: min(8.5vw, calc(var(--height) / 19));
   }
   .player-board .frame * {
     min-height: 0;

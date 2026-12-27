@@ -1,28 +1,40 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FileDown } from "lucide-react";
+import { FileDown, QrCode } from "lucide-react";
 import { useAppContext, usePlayerCards } from "@/AppContext";
+import { usePublished } from "@/PublisherContext";
+import CardLinkDialog from "@/components/layout/PlayerLink/CardLinkDialog";
+import JoinedPlayers from "@/components/layout/PlayerLink/JoinedPlayers";
 import { Button } from "@/components/ui/button";
 import useLocalStorage from "@/hooks/useLocalStorage";
 import { cardDesigns, isCardDesign } from "@/utils/cardDesigns";
 import {
   MAX_CARDS,
+  MAX_NAME,
   formatCardNumber,
   generateCards,
+  nextCardId,
   type PlayerCard,
 } from "@/utils/cards";
 import { LETTERS } from "@/utils/letters";
 import DesignPicker from "./DesignPicker";
+
+const summary =
+  "cursor-pointer rounded py-4 text-lg font-bold focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink";
 
 const CardPreview = memo(function CardPreview({
   card,
   onNameChange,
   onDownload,
   making,
+  onQr,
+  qrReady,
 }: {
   card: PlayerCard;
   onNameChange: (id: number, name: string) => void;
   onDownload: (cards: PlayerCard[]) => void;
   making: boolean;
+  onQr: (id: number) => void;
+  qrReady: boolean;
 }) {
   return (
     <div className="rounded-xl border border-ink/20 bg-board p-3">
@@ -30,14 +42,26 @@ const CardPreview = memo(function CardPreview({
         <div className="font-number text-3xl leading-none text-title">
           {formatCardNumber(card.id)}
         </div>
-        <Button
-          variant="secondary"
-          aria-label={`PDF of card ${card.id}`}
-          onClick={() => onDownload([card])}
-          disabled={making}
-        >
-          PDF
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="secondary"
+            className="px-3"
+            aria-label={`QR code of card ${card.id}`}
+            onClick={() => onQr(card.id)}
+            disabled={!qrReady}
+          >
+            <QrCode /> QR
+          </Button>
+          <Button
+            variant="secondary"
+            className="px-3"
+            aria-label={`PDF of card ${card.id}`}
+            onClick={() => onDownload([card])}
+            disabled={making}
+          >
+            PDF
+          </Button>
+        </div>
       </div>
       <input
         value={card.name}
@@ -45,7 +69,7 @@ const CardPreview = memo(function CardPreview({
         aria-label={`Player name for card ${card.id}`}
         placeholder="Player name (optional)"
         className="field mb-3 w-full"
-        maxLength={40}
+        maxLength={MAX_NAME}
       />
       {/* Off-screen grids are not laid out or painted, so typing stays fast with 500 cards. */}
       <div className="grid grid-cols-5 gap-1 text-center font-number text-2xl leading-none [contain-intrinsic-size:auto_224px] [content-visibility:auto]">
@@ -79,11 +103,14 @@ const CardPreview = memo(function CardPreview({
 
 export default function Cards() {
   const { title } = useAppContext();
+  const { links } = usePublished();
   const { playerCards, setPlayerCards, playerCardsSaved } = usePlayerCards();
+  const printed = playerCards.filter(({ token }) => !token);
   const remaining = Math.max(0, MAX_CARDS - playerCards.length);
   const [count, setCount] = useState(10);
   const [query, setQuery] = useState("");
   const [making, setMaking] = useState(false);
+  const [qrId, setQrId] = useState<number | null>(null);
   const [designId, setDesignId] = useLocalStorage(
     "bingo-card-design",
     "gold",
@@ -122,10 +149,10 @@ export default function Cards() {
     }
     setError("");
     try {
-      const start = playerCards.length
-        ? Math.max(...playerCards.map((c) => c.id)) + 1
-        : 1;
-      setPlayerCards([...playerCards, ...generateCards(n, start, playerCards)]);
+      setPlayerCards([
+        ...playerCards,
+        ...generateCards(n, nextCardId(playerCards), playerCards),
+      ]);
     } catch {
       setError("Could not generate cards. Try again.");
     }
@@ -134,7 +161,7 @@ export default function Cards() {
   const deleteAll = () => {
     if (!playerCards.length) return;
     const ok = confirm(
-      "Delete all cards? Printed cards will stop matching the numbers in the app. This cannot be undone.",
+      "Delete all cards? Players on phones must join again, and printed cards will stop matching the numbers in the app. This cannot be undone.",
     );
     if (ok) {
       setPlayerCards([]);
@@ -185,90 +212,118 @@ export default function Cards() {
           window) or free up space, then create the cards again.
         </p>
       )}
-      <DesignPicker value={designId} onChange={setDesignId} />
+      <section className="flex flex-col items-start gap-3">
+        <h3 className="text-lg font-bold">Players on phones</h3>
+        <p className="text-ink/80">
+          Press <strong>Invite players</strong> below. Everybody opens the same
+          link, types a name and gets a card. They can join before you start,
+          and between games until the first ball.
+        </p>
+        <JoinedPlayers />
+      </section>
       <div>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            <span>How many cards</span>
-            <input
-              type="number"
-              min={1}
-              max={remaining}
-              value={count}
-              onChange={(e) => setCount(Number(e.target.value))}
-              className="field w-32"
-            />
-          </label>
-          <Button onClick={addCards} disabled={!remaining}>
-            {playerCards.length ? "Add more" : "Create cards"}
-          </Button>
-          <Button
-            onClick={() => download(playerCards)}
-            disabled={playerCards.length === 0 || making}
-            variant="secondary"
-          >
-            <FileDown /> {making ? "Making the PDF..." : "Download PDF"}
-          </Button>
-          <Button
-            onClick={deleteAll}
-            disabled={playerCards.length === 0}
-            variant="destructive"
-            className="sm:ml-auto"
-          >
-            Delete all cards
-          </Button>
-        </div>
+        <details className="border-t border-ink/20">
+          <summary className={summary}>
+            Printed cards (optional)
+            {printed.length > 0 && `: ${printed.length}`}
+          </summary>
+          <DesignPicker value={designId} onChange={setDesignId} />
+          <div className="my-4">
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="flex flex-col gap-1">
+                <span>How many cards</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={remaining}
+                  value={count}
+                  onChange={(e) => setCount(Number(e.target.value))}
+                  className="field w-32"
+                />
+              </label>
+              <Button onClick={addCards} disabled={!remaining}>
+                {printed.length ? "Add more" : "Create cards"}
+              </Button>
+              <Button
+                onClick={() => download(printed)}
+                disabled={printed.length === 0 || making}
+                variant="secondary"
+              >
+                <FileDown /> {making ? "Making the PDF..." : "Download PDF"}
+              </Button>
+            </div>
+            <p className="mt-2 text-ink/80">
+              {printed.length} to print, {playerCards.length - printed.length}{" "}
+              on phones. You can add {remaining} more. The PDF is A4 with 4
+              cards per page. Print it at 100%. Cards are kept when you reset
+              the game.
+            </p>
+          </div>
+        </details>
         {error && (
-          <p role="alert" className="mt-2 text-sm text-red-200">
+          <p role="alert" className="font-bold text-red-200">
             {error}
           </p>
         )}
-        <p className="mt-2 text-sm text-ink/80">
-          {playerCards.length} of {MAX_CARDS} cards registered, you can add{" "}
-          {remaining} more. The PDF is A4 with 4 cards per page. Print it at
-          100%. Cards are kept when you reset the game.
-        </p>
-      </div>
 
-      <details>
-        <summary className="mb-4 cursor-pointer rounded font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
-          Cards and player names
-        </summary>
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm">
-            <span>Find card number</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="e.g. 12"
-              className="field w-40"
-            />
-          </label>
-          <span className="text-sm text-ink/80">
-            Showing {filtered.length} of {playerCards.length}
-          </span>
-        </div>
-        {playerCards.length === 0 ? (
-          <p className="text-sm text-ink/80">
-            No cards yet. Create cards for your players, then download the PDF.
+        <details className="border-t border-ink/20">
+          <summary className={summary}>Cards and player names</summary>
+          <p className="mb-4 text-ink/80">
+            With QR, a player opens that card on another phone.
           </p>
-        ) : filtered.length === 0 ? (
-          <p className="text-sm text-ink/80">No card matches "{query}".</p>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-            {filtered.map((card) => (
-              <CardPreview
-                key={card.id}
-                card={card}
-                onNameChange={updateName}
-                onDownload={download}
-                making={making}
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2">
+              <span>Find card number</span>
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="e.g. 12"
+                className="field w-40"
               />
-            ))}
+            </label>
+            <span className="text-ink/80">
+              Showing {filtered.length} of {playerCards.length}
+            </span>
+            <Button
+              onClick={deleteAll}
+              disabled={playerCards.length === 0}
+              variant="destructive"
+              className="sm:ml-auto"
+            >
+              Delete all cards
+            </Button>
           </div>
-        )}
-      </details>
+          {playerCards.length === 0 ? (
+            <p className="text-ink/80">
+              No cards yet. Invite players, or create cards to print.
+            </p>
+          ) : filtered.length === 0 ? (
+            <p className="text-ink/80">No card matches "{query}".</p>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+              {filtered.map((card) => (
+                <CardPreview
+                  key={card.id}
+                  card={card}
+                  onNameChange={updateName}
+                  onDownload={download}
+                  making={making}
+                  onQr={setQrId}
+                  qrReady={Boolean(links[card.id])}
+                />
+              ))}
+            </div>
+          )}
+        </details>
+      </div>
+      {qrId !== null && (
+        <CardLinkDialog
+          cards={playerCards}
+          firstId={qrId}
+          onClose={() => setQrId(null)}
+        />
+      )}
     </div>
   );
 }

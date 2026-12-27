@@ -9,13 +9,13 @@ import CalledBalls from "@/components/layout/CalledBalls";
 import ControlNotice from "@/components/layout/ControlNotice";
 import Dashboard from "@/components/layout/Dashboard";
 import PlayerLinkDialog from "@/components/layout/PlayerLink";
-import usePublisher from "@/hooks/usePublisher";
+import { usePublished } from "@/PublisherContext";
 
 export default function App() {
   const { live } = useAppContext();
   const [tab, setTab] = useState<TabId>(live ? "game" : "dashboard");
   const [linkOpen, setLinkOpen] = useState(false);
-  const { state, takeOver } = usePublisher();
+  const { state, takeOver } = usePublished();
   const inControl = state === "ok" || state === "unreachable";
   const [controlsOpen, setControlsOpen] = useState(false);
   const menuRef = useRef<HTMLButtonElement>(null);
@@ -78,11 +78,8 @@ export default function App() {
           className="flex min-h-0 flex-1 flex-col"
         >
           <Dashboard
-            onFinalize={() => {
-              setTab("game");
-              setLinkOpen(true);
-            }}
-            onBackToGame={() => setTab("game")}
+            onGame={() => setTab("game")}
+            openLink={() => setLinkOpen(true)}
           />
         </div>
       )}

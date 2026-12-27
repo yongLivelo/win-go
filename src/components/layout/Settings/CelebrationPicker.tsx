@@ -12,7 +12,7 @@ export default function CelebrationPicker() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-ink/80">
+      <p className="text-ink/80">
         Choose as many as you like. Players see them too, and hear them if they
         turned on the sound.
       </p>

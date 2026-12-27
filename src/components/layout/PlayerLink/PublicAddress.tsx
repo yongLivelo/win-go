@@ -42,7 +42,7 @@ export default function PublicAddress() {
           Detect
         </Button>
       </div>
-      <p id="public-address-note" role="status" className="text-sm text-ink/80">
+      <p id="public-address-note" role="status" className="text-ink/80">
         {wrong
           ? "This is not a web address, so the link uses the Wi-Fi address."
           : note ||

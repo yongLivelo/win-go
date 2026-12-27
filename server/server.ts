@@ -10,9 +10,18 @@ import {
 import { networkInterfaces } from "node:os";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
-import { isSnapshot } from "../src/utils/snapshot.ts";
+import { isSnapshot, type Snapshot } from "../src/utils/snapshot.ts";
+import type { CardDesk } from "./cardDesk.ts";
 
-const MAX_BODY = 8 * 1024;
+/** A name of 40 letters is far smaller, also with accents or emoji. */
+const MAX_JOIN = 1024;
+
+/** What the organizer's browser can send, and how large it may be. */
+const LIMITS: Record<string, number> = {
+  "/api/snapshot": 8 * 1024,
+  "/api/cards": 256 * 1024,
+  "/api/reports": 1024,
+};
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -103,8 +112,10 @@ type EventCode = ReturnType<typeof createEventCode>;
 export const createState = () => {
   let json = "";
   let etag = "";
+  let current: Snapshot | null = null;
   return {
     get: () => ({ json, etag }),
+    snapshot: () => current,
     set: (snapshot: unknown) => {
       if (!isSnapshot(snapshot)) return false;
       const version = createHash("sha256")
@@ -113,6 +124,7 @@ export const createState = () => {
         .slice(0, 16);
       json = JSON.stringify({ version, ...snapshot });
       etag = `"${version}"`;
+      current = snapshot;
       return true;
     },
   };
@@ -203,34 +215,81 @@ const makeServer = (listener: RequestListener) => {
   return server;
 };
 
-/** The public side. Tunnels end here, so it trusts nobody and only reads. */
+const CARD = /^card\/([0-9a-f]{32})(?:\/(bingo|join))?$/;
+
+/**
+ * The public side. Tunnels end here, so it trusts nobody. Players only read,
+ * except for two things they can send: their name to join, and that their own
+ * card has BINGO!.
+ */
 export const createPlayerServer = ({
   files,
   code,
   state,
+  desk,
 }: {
   files: Files;
   code: EventCode;
   state: State;
+  desk: CardDesk;
 }) =>
   makeServer((req, res) => {
     secure(
       res,
       "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src data:",
     );
-    if (req.method !== "GET" && req.method !== "HEAD") {
+    const [url, query] = req.url!.split("?");
+    const [, guess, ...rest] = url.split("/");
+    const name = rest.join("/") || "player.html";
+    const [, token, action] = CARD.exec(name) ?? [];
+    const reading = req.method === "GET" || req.method === "HEAD";
+    if (!reading && !(req.method === "POST" && action)) {
       return send(res, 405, "Method not allowed\n", {
         Allow: "GET, HEAD",
         Connection: "close",
       });
     }
-    const [, guess, ...rest] = req.url!.split("?")[0].split("/");
     if (!code.matches(guess ?? "")) return notFound(res);
     if (!rest.length) {
       return send(res, 301, "", { Location: `/${code.get()}/` });
     }
 
-    const name = rest.join("/") || "player.html";
+    if (token) {
+      const game = state.snapshot();
+      // The server was just restarted: the organizer's browser sends all again.
+      if (!game || !desk.ready()) return send(res, 503, "Not ready\n");
+      if (action && reading) return notFound(res);
+      if (action === "join") {
+        readBody(req, MAX_JOIN).then(
+          (text) => {
+            if (text === null) {
+              return send(res, 413, "Too large\n", { Connection: "close" });
+            }
+            // Later than that, players could try cards until one wins.
+            const open = game.joinable && !game.calledBalls.length;
+            if (!open && !desk.isWaiting(token) && !desk.find(token)) {
+              return send(res, 403, "Not now\n");
+            }
+            const name = desk.join(token, text);
+            return typeof name === "string"
+              ? sendJson(res, { name })
+              : send(res, name, "Not possible\n");
+          },
+          () => res.destroy(),
+        );
+        return;
+      }
+      if (desk.isWaiting(token)) return send(res, 503, "Not ready\n");
+      if (!desk.find(token)) return notFound(res);
+      if (action === "bingo") {
+        const round = new URLSearchParams(query).get("round");
+        if (round !== String(game.round) || !game.calledBalls.length) {
+          return send(res, 409, "Not this game\n");
+        }
+        desk.report(token, game.calledBalls.length);
+      }
+      return sendJson(res, desk.find(token));
+    }
     if (name === "state") {
       const { json, etag } = state.get();
       // Just restarted: players keep their board until the organizer re-sends.
@@ -248,13 +307,13 @@ export const createPlayerServer = ({
     return file ? sendFile(req, res, name, file) : notFound(res);
   });
 
-const readBody = async (req: IncomingMessage) => {
-  if (Number(req.headers["content-length"]) > MAX_BODY) return null;
+const readBody = async (req: IncomingMessage, limit: number) => {
+  if (Number(req.headers["content-length"]) > limit) return null;
   const parts: Buffer[] = [];
   let size = 0;
   for await (const part of req) {
     size += part.length;
-    if (size > MAX_BODY) return null;
+    if (size > limit) return null;
     parts.push(part);
   }
   return Buffer.concat(parts).toString("utf8");
@@ -324,12 +383,14 @@ export const createOrganizerServer = ({
   files,
   code,
   state,
+  desk,
   port,
   playerPort,
 }: {
   files: Files;
   code: EventCode;
   state: State;
+  desk: CardDesk;
   port: number;
   playerPort: number;
 }) => {
@@ -388,21 +449,34 @@ export const createOrganizerServer = ({
       code.renew();
       return sendJson(res, event());
     }
-    if (url !== "/api/snapshot") return notFound(res);
+    const limit = LIMITS[url];
+    if (!limit) return notFound(res);
 
-    const body = await readBody(req);
+    const body = await readBody(req, limit);
     if (body === null) {
       return send(res, 413, "Too large\n", { Connection: "close" });
     }
-    let snapshot: unknown;
+    const bad = () => send(res, 400, "Bad data\n");
+    let data: unknown;
     try {
-      snapshot = JSON.parse(body);
+      data = JSON.parse(body);
     } catch {
-      return send(res, 400, "Bad snapshot\n");
+      return bad();
     }
-    return state.set(snapshot)
-      ? send(res, 204)
-      : send(res, 400, "Bad snapshot\n");
+    if (url === "/api/cards") {
+      const cards = desk.setCards(data);
+      return cards ? sendJson(res, cards) : bad();
+    }
+    if (url === "/api/reports") {
+      return desk.decide(data) ? send(res, 204) : bad();
+    }
+    if (!state.set(data)) return bad();
+    desk.startRound(state.snapshot()!.round);
+    return sendJson(res, {
+      cards: desk.version(),
+      reports: desk.reports(),
+      joined: desk.joined(),
+    });
   };
 
   return makeServer((req, res) => {

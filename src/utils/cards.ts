@@ -1,13 +1,31 @@
 import { LETTERS, type Pattern } from "./letters.ts";
 
 export const MAX_CARDS = 500;
+export const MAX_NAME = 40;
 
 export type PlayerCard = {
   id: number;
   name: string;
   /** 5 columns (B,I,N,G,O), each 5 rows top-to-bottom. Center [2][2] is 0 = FREE. */
   grid: number[][];
+  /** Only for players who joined with the invite link: the secret of their phone. */
+  token?: string;
 };
+
+export const isToken = (value: unknown): value is string =>
+  typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
+
+/** On one line, and without invisible characters that hide a double name. */
+export const cleanName = (name: string) =>
+  name
+    .normalize("NFKC")
+    .replace(/\s/g, " ")
+    .replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu, "")
+    .replace(/ +/g, " ")
+    .trim();
+
+export const isSameName = (a: string, b: string) =>
+  cleanName(a).toLowerCase() === cleanName(b).toLowerCase();
 
 export type VerifyResult =
   | { status: "won"; callNumber: number; ball: number }
@@ -70,6 +88,22 @@ export function generateCards(
   return cards;
 }
 
+export const nextCardId = (cards: PlayerCard[]) =>
+  Math.max(0, ...cards.map(({ id }) => id)) + 1;
+
+/** Makes a card for everybody who joined and does not have one yet. */
+export function addPlayers(
+  cards: PlayerCard[],
+  joined: { token: string; name: string }[],
+): PlayerCard[] {
+  const players = joined.filter(
+    ({ token }) => !cards.some((card) => card.token === token),
+  );
+  if (!players.length) return cards;
+  const made = generateCards(players.length, nextCardId(cards), cards);
+  return [...cards, ...made.map((card, i) => ({ ...card, ...players[i] }))];
+}
+
 export function isPlayerCards(value: unknown): value is PlayerCard[] {
   if (!Array.isArray(value)) return false;
   const ids = new Set<number>();
@@ -80,6 +114,7 @@ export function isPlayerCards(value: unknown): value is PlayerCard[] {
     if (ids.has(c.id as number)) return false;
     ids.add(c.id as number);
     if (typeof c.name !== "string") return false;
+    if (c.token !== undefined && !isToken(c.token)) return false;
     if (!Array.isArray(c.grid) || c.grid.length !== 5) return false;
     for (let col = 0; col < 5; col++) {
       const column = (c.grid as unknown[])[col];

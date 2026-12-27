@@ -3,13 +3,16 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "@/App.tsx";
 import { AppProvider } from "@/AppContext.tsx";
+import Publisher from "@/Publisher.tsx";
 
 const root = createRoot(document.getElementById("root")!);
 const start = () =>
   root.render(
     <StrictMode>
       <AppProvider>
-        <App />
+        <Publisher>
+          <App />
+        </Publisher>
       </AppProvider>
     </StrictMode>,
   );

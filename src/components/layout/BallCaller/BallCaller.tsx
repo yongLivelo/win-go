@@ -17,14 +17,17 @@ import Settings from "@/components/layout/Settings";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
+import type { PlayerCard } from "@/utils/cards";
 import { drawBall } from "@/utils/drawBall";
 import useFinishGame from "@/hooks/useFinishGame";
 import useInterval from "@/hooks/useInterval";
+import useReports from "@/hooks/useReports";
 import { MAX_PAUSE, MIN_PAUSE } from "@/utils/settings";
 import { shortcutFor, shortcuts, type ShortcutId } from "@/utils/shortcuts";
-import { timeout } from "@/utils/timeout";
-import { playCall } from "@/utils/sound";
+import { MAX_WINNERS } from "@/utils/snapshot";
+import { callLength, playCall } from "@/utils/sound";
 import ControlsDrawer from "./ControlsDrawer";
+import NextCall, { type LastCall } from "./NextCall";
 import WinnerNotice from "./WinnerNotice";
 
 export default function BallCaller({
@@ -53,7 +56,12 @@ export default function BallCaller({
     setCelebrating,
   } = useAppContext();
   const finishGame = useFinishGame();
-  const [speaking, setSpeaking] = useState<boolean>(false);
+  const [lastCall, setLastCall] = useState<LastCall>({
+    start: 0,
+    sounds: 0,
+    end: 0,
+  });
+  const speaking = lastCall.end === null;
   const [isAutoCalling, setisAutoCalling] = useState<boolean>(false);
   const [bingoView, setBingoView] = useState<"check" | "winners" | null>(null);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -74,10 +82,15 @@ export default function BallCaller({
     }
 
     setCalledBalls([...calledBalls, calledBall]);
-    setSpeaking(true);
+    const call = { start: performance.now(), sounds: callLength(calledBall) };
+    setLastCall({ ...call, end: null });
     await playCall(calledBall);
-    if (isAutoCalling) await timeout(pause);
-    setSpeaking(false);
+    setLastCall({ ...call, end: performance.now() });
+  };
+
+  // Compares with the pause of this moment, so a change counts at once.
+  const autoCall = () => {
+    if (performance.now() - (lastCall.end ?? 0) >= pause) void callBall();
   };
 
   const resetBalls = () => {
@@ -86,12 +99,26 @@ export default function BallCaller({
     }
   };
 
-  useInterval(callBall, 100, isAutoCalling);
+  useInterval(autoCall, 100, isAutoCalling);
 
-  const celebrate = () => {
+  // A right BINGO! from a phone stops the calls, so it can be checked first.
+  const reports = useReports().filter(({ status }) => status === "waiting");
+  const rightReports = reports.filter(
+    ({ result }) => result.status === "won",
+  ).length;
+  useEffect(() => {
+    if (rightReports) setisAutoCalling(false);
+  }, [rightReports]);
+
+  const celebrate = (winners: PlayerCard[]) => {
     setisAutoCalling(false);
     setBingoView(null);
-    setCelebrating(true);
+    // shortcut: 20 names, show them in turns if more ever win at once
+    setCelebrating(
+      winners
+        .slice(0, MAX_WINNERS)
+        .map(({ id, name }) => ({ id, name: name.trim() })),
+    );
   };
 
   const openBingo = () => {
@@ -180,6 +207,9 @@ export default function BallCaller({
   if (!enabledLetters.length) hint = "Mark a pattern on the card to start.";
   else if (!hasBallsLeft) hint = "All balls for this pattern are called.";
 
+  const nextCall = isAutoCalling && hasBallsLeft && (
+    <NextCall lastCall={lastCall} pause={pause} />
+  );
   const pauseText = `Auto pause: ${pause / 1000}s`;
 
   return (
@@ -187,7 +217,7 @@ export default function BallCaller({
       <div ref={controlsRef}>
         <ControlsDrawer open={controlsOpen} onClose={closeControls}>
           <Button variant="secondary" onClick={openLink}>
-            <QrCode /> Player link
+            <QrCode /> Display link
           </Button>
           <div className="flex items-center gap-4">
             <span className="whitespace-nowrap text-sm">{pauseText}</span>
@@ -201,6 +231,7 @@ export default function BallCaller({
               className="cursor-pointer"
             />
           </div>
+          {nextCall && <div className="flex">{nextCall}</div>}
           <div className="grid grid-cols-2 gap-3">
             <Button
               onClick={actions.fullscreen}
@@ -247,9 +278,10 @@ export default function BallCaller({
         </ControlsDrawer>
       </div>
 
-      <div className="sticky bottom-0 z-20 order-last flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-accent/50 bg-page p-2 text-sm lg:static lg:-mx-3 lg:mt-3 lg:px-3">
+      <div className="sticky bottom-0 z-20 order-last flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-accent/50 bg-page p-2 lg:static lg:-mx-3 lg:mt-3 lg:px-3">
         <Button
           onClick={actions.call}
+          variant={reports.length || isAutoCalling ? "secondary" : "default"}
           className="min-w-28 flex-1 text-xl sm:flex-none"
           disabled={disabled.call}
         >
@@ -257,7 +289,7 @@ export default function BallCaller({
         </Button>
         <Button
           onClick={actions.auto}
-          variant="secondary"
+          variant={isAutoCalling ? "default" : "secondary"}
           className="min-w-28"
           disabled={disabled.auto}
         >
@@ -279,7 +311,10 @@ export default function BallCaller({
           <Trophy /> BINGO!
         </Button>
         <div role="status">
-          <WinnerNotice onOpen={() => setBingoView("winners")} />
+          <WinnerNotice
+            onOpen={() => setBingoView("winners")}
+            onOpenReports={openBingo}
+          />
         </div>
         {!published && (
           <p
@@ -303,6 +338,7 @@ export default function BallCaller({
             : `Auto-calling ${isAutoCalling ? "on" : "off"}`}
           {hint && <strong className="text-title">{hint}</strong>}
         </p>
+        {nextCall}
         {!calledBalls.length && (
           <p className="ml-auto hidden text-ink/75 xl:block">
             Space calls a ball, M opens the controls, ? shows all keys
@@ -317,7 +353,12 @@ export default function BallCaller({
           onCelebrate={celebrate}
         />
       )}
-      {celebrating && <Celebration onClose={() => setCelebrating(false)} />}
+      {celebrating && (
+        <Celebration
+          winners={celebrating}
+          onClose={() => setCelebrating(null)}
+        />
+      )}
     </>
   );
 }

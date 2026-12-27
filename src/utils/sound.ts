@@ -22,6 +22,8 @@ export const setSound = (sound: SoundSettings) => {
 };
 
 const clips = new Map<string, Promise<AudioBuffer>>();
+/** In milliseconds, once a clip is loaded. */
+const lengths = new Map<string, number>();
 
 const loadClip = (url: string) => {
   const loaded = clips.get(url);
@@ -30,8 +32,11 @@ const loadClip = (url: string) => {
     .then((response) => response.arrayBuffer())
     .then((data) => context.decodeAudioData(data));
   clips.set(url, clip);
-  // Forget a failed download so the next call tries again.
-  clip.catch(() => clips.delete(url));
+  clip.then(
+    ({ duration }) => lengths.set(url, duration * 1000),
+    // Forget a failed download so the next call tries again.
+    () => clips.delete(url),
+  );
   return clip;
 };
 
@@ -119,6 +124,11 @@ export const playCall = (number: number) =>
     if (signal.aborted) return;
     await say(callUrl(number), `${renderBall(number)} ${number}`, signal);
   });
+
+/** How long playCall should take, in milliseconds. */
+export const callLength = (number: number) =>
+  (settings.shaker ? (lengths.get(shakeUrl) ?? 0) : 0) +
+  (settings.voice ? (lengths.get(callUrl(number)) ?? 0) : 0);
 
 export let stopEffects = () => {};
 
