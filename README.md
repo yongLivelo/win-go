@@ -29,7 +29,7 @@ Win Go runs on your PC. It has your side, and links for everyone else:
 There are two ways to let players in. Set up the one you need, or both:
 
 - **Same Wi-Fi:** phones at the party open the link through your Wi-Fi.
-- **Internet:** anyone, anywhere, opens a public link. This uses Tailscale, which is free. Only your PC needs it, not the players.
+- **Internet:** anyone, anywhere, opens a public link. This uses Tailscale, which is free. Only your PC needs it, not the players. Set it up on [Arch Linux](#5-set-up-tailscale-on-arch-linux-optional) or [Windows 10](#5-set-up-tailscale-on-windows-10-optional).
 
 You need neither if you only use the TV.
 
@@ -104,9 +104,9 @@ systemd-inhibit --what=idle:sleep:handle-lid-switch npm run party
 
 Also turn off the screen saver and screen lock in your desktop settings, because some desktops ignore this command. Plug in the charger.
 
-### 5. Let anyone on the internet watch (optional)
+### 5. Set up Tailscale on Arch Linux (optional)
 
-This uses Tailscale Funnel, which is free. It gives your PC a public web address, only for the player page. You do not need step 3 or any change on your router for this.
+Tailscale Funnel is free and gives your PC a public web address, only for the player page. You do not need step 3 or any change on your router.
 
 **Install and sign in, once.** The last line lets you use Tailscale without `sudo`:
 
@@ -198,11 +198,15 @@ netsh advfirewall firewall delete rule name="Win Go"
 
 Start > Settings > System > **Power & sleep**. Write down the current values, then set Screen and Sleep to **Never**. On a laptop, plug in the charger and leave the lid open. Put the old values back after the party.
 
-### 5. Let anyone on the internet watch (optional)
+### 5. Set up Tailscale on Windows 10 (optional)
 
-This uses Tailscale Funnel, which is free. It gives your PC a public web address, only for the player page. You do not need step 3 or any change on your router for this.
+Tailscale Funnel is free and gives your PC a public web address, only for the player page. You do not need step 3 or any change on your router.
 
-**Install and sign in, once.** Download the installer from <https://tailscale.com/download/windows> and run it. Right-click the Tailscale icon next to the clock (it can be behind the small arrow) and choose **Log in**. Command Prompt windows that were already open do not know the `tailscale` command yet, so open a new one.
+**Install and sign in, once.**
+
+1. Run the installer from <https://tailscale.com/download/windows>.
+2. Right-click the Tailscale icon next to the clock (it can be behind the small arrow), choose **Log in** and sign in.
+3. Open a **new** Command Prompt and run `tailscale status`. It should list this PC.
 
 **Rename the PC, if you like.** Its name is part of the public address, and it is also written in public certificate records that cannot be erased. Choose a name that says nothing about you, before you turn Funnel on for the first time. If you already share other apps with `tailscale serve`, their address changes too: run their `tailscale serve` command again after this step, and open them at the new address.
 
