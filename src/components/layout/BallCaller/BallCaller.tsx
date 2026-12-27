@@ -37,6 +37,7 @@ export default function BallCaller({
   menuRef,
   openLink,
   published,
+  onCelebrated,
 }: {
   shown: boolean;
   controlsOpen: boolean;
@@ -45,6 +46,7 @@ export default function BallCaller({
   openLink: () => void;
   /** False when the player page does not get updates. */
   published: boolean;
+  onCelebrated: () => void;
 }) {
   const {
     calledBalls,
@@ -356,7 +358,10 @@ export default function BallCaller({
       {celebrating && (
         <Celebration
           winners={celebrating}
-          onClose={() => setCelebrating(null)}
+          onClose={() => {
+            setCelebrating(null);
+            onCelebrated();
+          }}
         />
       )}
     </>

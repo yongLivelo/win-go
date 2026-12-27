@@ -8,7 +8,7 @@ import BingoSplash from "./BingoSplash";
 
 export default function Celebration({
   winners = [],
-  closeLabel = "Back to the game",
+  closeLabel = "Back to the Dashboard",
   onClose,
 }: {
   winners?: Winner[];

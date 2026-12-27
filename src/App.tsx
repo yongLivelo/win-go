@@ -13,7 +13,7 @@ import { usePublished } from "@/PublisherContext";
 
 export default function App() {
   const { live } = useAppContext();
-  const [tab, setTab] = useState<TabId>(live ? "game" : "dashboard");
+  const [tab, setTab] = useState<TabId>("dashboard");
   const [linkOpen, setLinkOpen] = useState(false);
   const { state, takeOver } = usePublished();
   const inControl = state === "ok" || state === "unreachable";
@@ -57,6 +57,7 @@ export default function App() {
             menuRef={menuRef}
             openLink={() => setLinkOpen(true)}
             published={state !== "unreachable"}
+            onCelebrated={() => setTab("dashboard")}
           />
           <div className="grid min-h-0 flex-1 gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_28vw] lg:grid-rows-[minmax(0,1.5fr)_minmax(0,1fr)] lg:px-0 lg:pb-0">
             <div className="min-h-0 lg:row-span-2">
