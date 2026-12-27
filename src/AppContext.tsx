@@ -16,7 +16,7 @@ import { isPlayerCards, type PlayerCard } from "@/utils/cards";
 import { readHistory, type FinishedGame } from "@/utils/history";
 import { LETTERS, lettersIn, type Pattern } from "@/utils/letters";
 import { defaultEffects, isEffects, type EffectId } from "@/utils/effects";
-import { tracks } from "@/utils/music";
+import { setInGame, tracks } from "@/utils/music";
 import {
   MIN_PAUSE,
   defaultSound,
@@ -186,6 +186,8 @@ const AppProvider = ({ children }: { children: ReactNode }) => {
         .catch((error) => console.warn("Could not load music", error));
     }
   }, []);
+
+  useEffect(() => setInGame(live), [live]);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;

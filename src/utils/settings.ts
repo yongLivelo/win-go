@@ -3,6 +3,8 @@ export const MAX_PAUSE = 5000;
 
 /** Volumes go from 0 to 100. */
 export type SoundSettings = {
+  /** Version 2 has built-in music. */
+  version: 2;
   voice: boolean;
   voiceVolume: number;
   shaker: boolean;
@@ -16,13 +18,14 @@ export type SoundSettings = {
 };
 
 export const defaultSound: SoundSettings = {
+  version: 2,
   voice: true,
   voiceVolume: 100,
   shaker: true,
   shakerVolume: 100,
-  music: false,
+  music: true,
   musicVolume: 40,
-  celebration: false,
+  celebration: true,
   celebrationVolume: 80,
   effects: true,
   effectsVolume: 80,
@@ -35,6 +38,8 @@ const isVolume = (value: unknown) =>
 export const fillSound = (saved: Partial<SoundSettings>): SoundSettings => ({
   ...defaultSound,
   ...saved,
+  // Before version 2, "off" only meant that no file was chosen.
+  ...(saved.version !== 2 && { version: 2, music: true, celebration: true }),
 });
 
 export const isSound = (value: unknown) => {

@@ -1,10 +1,14 @@
-/** The organizer's own music: audio files kept in IndexedDB. */
+import celebratingUrl from "@/assets/music/celebrating.mp3";
+import playingUrl from "@/assets/music/playing.mp3";
+
+/** The organizer's own music files are kept in IndexedDB. */
 const STORE = "files";
 
 export const audioContext = new AudioContext();
 
 let ducked = false;
 let celebrating = false;
+let inGame = false;
 
 const withStore = <T>(
   mode: IDBTransactionMode,
@@ -40,7 +44,11 @@ const canPlay = (file: File) =>
     probe.onerror = done(false);
   });
 
-const createTrack = (key: string, hasTurn: () => boolean) => {
+const createTrack = (
+  key: string,
+  builtInUrl: string,
+  hasTurn: () => boolean,
+) => {
   const gain = audioContext.createGain();
   gain.connect(audioContext.destination);
   const audio = new Audio();
@@ -67,20 +75,35 @@ const createTrack = (key: string, hasTurn: () => boolean) => {
     }
   };
 
-  const setFile = (file: File | null) => {
+  /** Without a name it is the built-in music. */
+  const setAudio = (file: Blob, newName = "") => {
     if (audio.src) URL.revokeObjectURL(audio.src);
-    if (file) audio.src = URL.createObjectURL(file);
-    else audio.removeAttribute("src");
-    name = file?.name ?? "";
+    audio.src = URL.createObjectURL(file);
+    name = newName;
     listeners.forEach((listener) => listener());
     updateAll();
   };
 
+  // Held in memory, so it keeps playing even if the server stops.
+  const loadBuiltIn = async () => {
+    const response = await fetch(builtInUrl);
+    if (!response.ok) throw new Error(`Status ${response.status}`);
+    const file = await response.blob();
+    // The organizer may have chosen a file in the meantime.
+    if (!name) setAudio(file);
+  };
+
   const load = async () => {
-    const file = await withStore<File | undefined>("readonly", (store) =>
-      store.get(key),
-    );
-    if (file) setFile(file);
+    try {
+      const file = await withStore<File | undefined>("readonly", (store) =>
+        store.get(key),
+      );
+      if (file) return setAudio(file, file.name);
+    } catch (error) {
+      await loadBuiltIn();
+      throw error;
+    }
+    await loadBuiltIn();
   };
 
   return {
@@ -89,7 +112,7 @@ const createTrack = (key: string, hasTurn: () => boolean) => {
     restart: () => {
       audio.currentTime = 0;
     },
-    /** The name of the file, or "" when there is none. */
+    /** The name of the organizer's own file, or "" for the built-in music. */
     getName: () => name,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
@@ -99,7 +122,7 @@ const createTrack = (key: string, hasTurn: () => boolean) => {
     /** Returns the problem in words, or "" when it worked. */
     save: async (file: File) => {
       if (!(await canPlay(file))) return "This browser cannot play that file.";
-      setFile(file);
+      setAudio(file, file.name);
       loading = Promise.resolve();
       try {
         await withStore("readwrite", (store) => store.put(file, key));
@@ -110,9 +133,13 @@ const createTrack = (key: string, hasTurn: () => boolean) => {
       }
     },
     remove: async () => {
-      setFile(null);
+      name = "";
+      listeners.forEach((listener) => listener());
       loading = Promise.resolve();
-      await withStore("readwrite", (store) => store.delete(key));
+      await Promise.all([
+        loadBuiltIn(),
+        withStore("readwrite", (store) => store.delete(key)),
+      ]);
     },
     set: (isOn: boolean, newVolume: number) => {
       on = isOn;
@@ -122,9 +149,17 @@ const createTrack = (key: string, hasTurn: () => boolean) => {
   };
 };
 
-const celebration = createTrack("celebration", () => celebrating);
-// Goes on during BINGO! when there is no celebration music.
-const music = createTrack("music", () => !celebrating || !celebration.ready());
+const celebration = createTrack(
+  "celebration",
+  celebratingUrl,
+  () => celebrating,
+);
+// Goes on during BINGO! when the celebration music is off.
+const music = createTrack(
+  "music",
+  playingUrl,
+  () => inGame && (!celebrating || !celebration.ready()),
+);
 export const tracks = { music, celebration };
 
 const updateAll = () => {
@@ -133,6 +168,12 @@ const updateAll = () => {
 };
 window.addEventListener("pointerdown", updateAll);
 window.addEventListener("keydown", updateAll);
+
+/** The music while playing waits until the event is finalized. */
+export const setInGame = (isInGame: boolean) => {
+  inGame = isInGame;
+  updateAll();
+};
 
 /** Swaps the playing music for the celebration music, from its start. */
 export const setCelebrationTime = (isCelebrating: boolean) => {

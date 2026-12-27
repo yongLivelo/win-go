@@ -8,7 +8,7 @@ import { useAppContext } from "@/AppContext";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { tracks } from "@/utils/music";
-import { MAX_PAUSE, MIN_PAUSE } from "@/utils/settings";
+import { fillSound, MAX_PAUSE, MIN_PAUSE } from "@/utils/settings";
 
 const channels = [
   { id: "voice", label: "Voice", volume: "voiceVolume" },
@@ -25,15 +25,6 @@ const useFileName = (id: keyof typeof tracks) =>
 /** Auto-call pause, voice, shaker and the music for playing and celebrating. */
 export default function SoundControls() {
   const { pause, setPause, sound, setSound } = useAppContext();
-  const musicName = useFileName("music");
-  const celebrationName = useFileName("celebration");
-  const missingFile = {
-    voice: false,
-    shaker: false,
-    music: !musicName,
-    celebration: !celebrationName,
-    effects: false,
-  };
 
   return (
     <div className="grid grid-cols-[auto_minmax(0,1fr)_3rem] items-center gap-x-4">
@@ -49,7 +40,7 @@ export default function SoundControls() {
       />
       <span className="text-right text-sm">{pause / 1000}s</span>
       {channels.map(({ id, label, volume }) => {
-        const off = !sound[id] || missingFile[id];
+        const off = !sound[id];
         return (
           <div key={id} className="contents">
             <label className="flex min-h-11 cursor-pointer items-center gap-2">
@@ -57,7 +48,6 @@ export default function SoundControls() {
                 type="checkbox"
                 className="size-5 accent-[rgb(var(--accent))]"
                 checked={!off}
-                disabled={missingFile[id]}
                 onChange={(event) =>
                   setSound({ ...sound, [id]: event.target.checked })
                 }
@@ -108,11 +98,10 @@ function MusicFile({ id, label }: { id: keyof typeof tracks; label: string }) {
     if (!file) return;
     setProblem(await track.save(file));
     if (track.getName() === file.name)
-      setSound((sound) => ({ ...sound, [id]: true }));
+      setSound((saved) => ({ ...fillSound(saved), [id]: true }));
   };
 
   const clear = async () => {
-    setSound((sound) => ({ ...sound, [id]: false }));
     await track
       .remove()
       .catch(() => setProblem("The saved music could not be removed."));
@@ -124,7 +113,7 @@ function MusicFile({ id, label }: { id: keyof typeof tracks; label: string }) {
       <div className="flex flex-wrap items-center gap-3">
         <Button asChild variant="secondary">
           <label className="cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink">
-            {name ? "Change file" : "Choose file"}
+            {name ? "Change file" : "Use my own"}
             <input
               type="file"
               accept="audio/*"
@@ -134,17 +123,17 @@ function MusicFile({ id, label }: { id: keyof typeof tracks; label: string }) {
             />
           </label>
         </Button>
+        <span className="min-w-0 flex-1 truncate text-sm">
+          {name || "Built-in music"}
+        </span>
         {name && (
-          <>
-            <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
-            <Button
-              variant="ghost"
-              aria-label={`Remove ${label.toLowerCase()}`}
-              onClick={clear}
-            >
-              Remove
-            </Button>
-          </>
+          <Button
+            variant="ghost"
+            aria-label={`Remove ${label.toLowerCase()}`}
+            onClick={clear}
+          >
+            Remove
+          </Button>
         )}
       </div>
       {problem && (

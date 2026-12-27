@@ -8,17 +8,20 @@ test("sound settings saved by an older version are kept", () => {
     voiceVolume: 30,
     shaker: true,
     shakerVolume: 50,
-    music: true,
+    music: false,
     musicVolume: 10,
   };
   assert.ok(isSound(old));
   assert.deepEqual(fillSound(old), {
     ...old,
-    celebration: false,
+    version: 2,
+    music: true,
+    celebration: true,
     celebrationVolume: 80,
     effects: true,
     effectsVolume: 80,
   });
+  assert.equal(fillSound({ ...defaultSound, music: false }).music, false);
   assert.ok(isSound(defaultSound));
   assert.ok(!isSound({ ...old, celebrationVolume: 101 }));
   assert.ok(!isSound(null));

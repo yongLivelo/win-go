@@ -249,7 +249,7 @@ Then press **Reset**. Keep the cards you printed.
 ## Party night
 
 1. **Start.** Connect the TV as a second screen (extend, not duplicate). Start Win Go and open <http://localhost:5173>.
-2. **Set up the event** on the Dashboard: title, date, theme, winning pattern, and sound. You can add your own music files: one **while playing**, which gets quieter while a ball is called, and one **while celebrating**. When you press **Celebrate**, the celebration music starts from its beginning and the other pauses, until you press **Back to the game**. Both play only on your PC.
+2. **Set up the event** on the Dashboard: title, date, theme, winning pattern, and sound. There is built-in music **while playing**, which starts after you finalize and gets quieter while a ball is called, and **while celebrating**. Press **Use my own** to choose your own file, or untick **Music** or **BINGO! music** for silence. When you press **Celebrate**, the BINGO! music starts from its beginning and the other pauses, until you press **Back to the game**. Both play only on your PC.
    - **Celebration:** mix confetti, fireworks, balloons, streamers, golden rain, party lights, party horns, a drum roll and cheering. Press **Try it** to see and hear your mix. Players do not see this preview. The **Effects** slider sets how loud the effects are on your PC.
 3. **Choose the cards.**
    - **Their own cards:** players bring cards, and you check them yourself.
