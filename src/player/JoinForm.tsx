@@ -8,7 +8,7 @@ import Message from "./Message";
 const problemOf = (status: number, name: string) => {
   if (status === 400) return "Type your name.";
   if (status === 403)
-    return "The first ball was just called. Join the next game.";
+    return "Joining was just closed. Keep this page open to join the next game.";
   if (status === 409) {
     return `The name ${name} is already taken. Add your last name or a nickname. If that was you on another phone, ask the organizer for your QR code.`;
   }
@@ -36,7 +36,7 @@ export default function JoinForm({
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState("");
 
-  if (!game.joinable || game.calledBalls.length) {
+  if (!game.joinOpen) {
     if (!game.started) {
       return (
         <Message

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import useQr from "./useQr";
 
 /** One link, as a QR code to scan and as text to copy. */
 export default function LinkDialog({
@@ -27,21 +28,9 @@ export default function LinkDialog({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const linkRef = useRef<HTMLInputElement>(null);
-  const [qr, setQr] = useState("");
+  const qr = useQr(link);
 
   useEffect(() => dialogRef.current?.showModal(), []);
-
-  useEffect(() => {
-    if (!link) return setQr("");
-    let current = true;
-    void import("uqr").then(({ renderSVG }) => {
-      const svg = renderSVG(link, { border: 4 });
-      if (current) setQr(`data:image/svg+xml,${encodeURIComponent(svg)}`);
-    });
-    return () => {
-      current = false;
-    };
-  }, [link]);
 
   const copy = async () => {
     try {

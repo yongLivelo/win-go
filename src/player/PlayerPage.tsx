@@ -13,6 +13,7 @@ import { lettersIn } from "@/utils/letters";
 import type { Snapshot } from "@/utils/snapshot";
 import CardGame from "./CardGame";
 import Invited from "./Invited";
+import Lobby from "./Lobby";
 import Message from "./Message";
 import usePublicGame from "./usePublicGame";
 import useSound from "./useSound";
@@ -20,8 +21,15 @@ import useSound from "./useSound";
 // The TV window runs on the organizer's PC, which already plays the sound.
 const onOrganizerPc = location.hostname === "localhost";
 
+const TV = "tv=";
+const hash = location.hash.slice(1);
 /** "join" for the invite link, the secret of one card, or "" to only watch. */
-const link = location.hash.slice(1);
+const link = hash.startsWith(TV) ? "" : hash;
+/** For the QR code on the TV. Not on other devices, where a link could lie. */
+const invite =
+  onOrganizerPc && hash.startsWith(TV)
+    ? decodeURIComponent(hash.slice(TV.length))
+    : "";
 
 function Board() {
   return (
@@ -114,13 +122,19 @@ export default function PlayerPage() {
       ) : game && (link || game.started) ? (
         <>
           {game.started && <GameNews prize={game.prize} close={game.close} />}
+          {game.started && game.joinable && !game.calledBalls.length && (
+            <p
+              role="status"
+              className="shrink-0 text-balance bg-accent px-3 py-2 text-center font-bold text-accent-ink lg:py-1 lg:text-[clamp(1.25rem,4vh,3rem)] lg:leading-snug"
+            >
+              Get ready!{" "}
+              {game.joinOpen ? "You can still join." : "Joining is closed."}
+            </p>
+          )}
           <Game game={game} />
         </>
       ) : (
-        <Message
-          title="Waiting for the game to start"
-          text="Keep this page open. The board appears by itself."
-        />
+        <Lobby lobby={game?.lobby ?? null} invite={invite} />
       )}
 
       {game?.celebrating && connection !== "wrong-link" && (

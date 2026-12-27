@@ -2,11 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppContext, usePlayerCards } from "@/AppContext";
 import type { Published, PublishState } from "@/PublisherContext";
 import useInterval from "@/hooks/useInterval";
-import { countClose, dealCards } from "@/utils/cards";
+import { countClose, dealCards, MAX_NAME, playersIn } from "@/utils/cards";
 import { later } from "@/utils/timeout";
 import type { Decision, Report } from "@/utils/reports";
 import { session, takeControl } from "@/utils/session";
-import { MAX_PRIZE, MAX_TITLE, type Snapshot } from "@/utils/snapshot";
+import {
+  MAX_LOBBY,
+  MAX_PRIZE,
+  MAX_TITLE,
+  type Snapshot,
+} from "@/utils/snapshot";
 
 const RESEND = 2000;
 const NOTHING_SENT = { cards: "", version: "" };
@@ -32,6 +37,7 @@ export default function usePublisher(): Published {
     bingoCard,
     calledBalls,
     live,
+    joinOpen,
     celebrating,
     effects,
     round,
@@ -58,6 +64,17 @@ export default function usePublisher(): Published {
         : null,
     [live, suspense, cardMode, playerCards, bingoCard, calledBalls],
   );
+  const lobby = useMemo(() => {
+    if (live || cardMode !== "app") return null;
+    const players = playersIn(playerCards).reverse();
+    return {
+      count: players.length,
+      names: players
+        .map(({ name }) => name.trim().slice(0, MAX_NAME))
+        .filter(Boolean)
+        .slice(0, MAX_LOBBY),
+    };
+  }, [live, cardMode, playerCards]);
   const snapshot = useMemo(
     () =>
       JSON.stringify({
@@ -70,6 +87,9 @@ export default function usePublisher(): Published {
         effects,
         round,
         joinable: cardMode === "app",
+        joinOpen:
+          cardMode === "app" && (!live || (joinOpen && !calledBalls.length)),
+        lobby,
         prize: prize.trim().slice(0, MAX_PRIZE),
         close,
       } satisfies Snapshot),
@@ -79,10 +99,12 @@ export default function usePublisher(): Published {
       bingoCard,
       calledBalls,
       live,
+      joinOpen,
       celebrating,
       effects,
       round,
       cardMode,
+      lobby,
       prize,
       close,
     ],

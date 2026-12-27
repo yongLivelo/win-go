@@ -30,6 +30,8 @@ const snapshot = {
   effects: ["confetti"],
   round: 1,
   joinable: true,
+  joinOpen: false,
+  lobby: null,
   prize: "Ham",
   close: 2,
 };
@@ -160,6 +162,12 @@ test("private or broken data is refused and the old snapshot stays", async () =>
     { ...snapshot, celebrating: [{ id: 1, name: "Ana", grid: [] }] },
     { ...snapshot, celebrating: Array(21).fill({ id: 1, name: "Ana" }) },
     { ...snapshot, joinable: 1 },
+    { ...snapshot, joinOpen: undefined },
+    { ...snapshot, lobby: ["Ana"] },
+    { ...snapshot, lobby: { count: 0, names: ["Ana"] } },
+    { ...snapshot, lobby: { count: 1, names: [{ name: "Ana", id: 1 }] } },
+    { ...snapshot, lobby: { count: 1, names: ["x".repeat(41)] } },
+    { ...snapshot, lobby: { count: 61, names: Array(61).fill("Ana") } },
     { ...snapshot, effects: ["Ana"] },
     { ...snapshot, round: -1 },
     { ...snapshot, round: "1" },
@@ -334,7 +342,7 @@ test("127.0.0.1 leads to the one address where the cards are saved", async () =>
 });
 
 test("a too large body is refused", async () => {
-  const answer = await post(" ".repeat(9000));
+  const answer = await post(" ".repeat(17_000));
   assert.equal(answer.status, 413);
 });
 
@@ -465,7 +473,12 @@ test("players report BINGO! and only the organizer sees and decides", async () =
 
 test("players join once with a name nobody else has", async () => {
   await sendTo("/api/cards", [{ ...newCards(1)[0], name: "Lola" }]);
-  const open = { ...snapshot, started: false, calledBalls: [] };
+  const open = {
+    ...snapshot,
+    started: false,
+    calledBalls: [],
+    joinOpen: true,
+  };
   const joined = async () => JSON.parse((await post(open)).body).joined;
   await post(open);
   const [ana, ben, cat] = ["a", "b", "c"].map((letter) => letter.repeat(32));
@@ -501,12 +514,19 @@ test("players join once with a name nobody else has", async () => {
   const shown = (await ask(player, `/${code.get()}/state`)).body;
   assert.doesNotMatch(shown, /Ana/);
 
-  // Closed after the first ball, and when players bring their own cards.
+  // Closed when the organizer says so, and always after the first ball.
   await post({ ...open, started: true, calledBalls: [7] });
   assert.equal((await join(cat, "Cat")).status, 403);
   assert.equal((await join(ana, "Ana Cruz")).status, 200);
-  await post({ ...open, joinable: false });
+  await post({ ...open, started: true, joinOpen: false });
   assert.equal((await join(cat, "Cat")).status, 403);
+
+  // A full TV of the longest names still fits in one snapshot.
+  const names = Array(60).fill("ñ字".repeat(20));
+  assert.equal(
+    (await post({ ...open, lobby: { count: 500, names } })).status,
+    200,
+  );
 
   await post(open);
   await sendTo("/api/cards", newCards(500));
@@ -558,7 +578,7 @@ test("a player with two cards reports each one apart", async () => {
     400,
   );
   // The name is taken, however many cards it has.
-  await post({ ...snapshot, calledBalls: [] });
+  await post({ ...snapshot, calledBalls: [], joinOpen: true });
   const again = await ask(
     player,
     `/${code.get()}/card/${"e".repeat(32)}/join`,

@@ -1,5 +1,6 @@
 import { themes } from "../themes.ts";
 import { isEffects, type EffectId } from "./effects.ts";
+import { MAX_NAME } from "./cards.ts";
 import { LETTERS, type Pattern } from "./letters.ts";
 
 export const MAX_TITLE = 80;
@@ -7,6 +8,9 @@ export const MAX_PRIZE = 40;
 
 /** The first ones are enough for one screen, and keep the snapshot small. */
 export const MAX_WINNERS = 20;
+
+/** The newest ones, enough to fill a TV. */
+export const MAX_LOBBY = 60;
 
 export type Winner = { id: number; name: string };
 
@@ -25,6 +29,10 @@ export type Snapshot = {
   round: number;
   /** False when players bring their own cards. */
   joinable: boolean;
+  /** Whether somebody new can join right now. */
+  joinOpen: boolean;
+  /** Who joined, newest first, only until the game starts. */
+  lobby: { count: number; names: string[] } | null;
   /** What this game is played for, or "". */
   prize: string;
   /** How many players are close to BINGO!, or null when that is not shown. */
@@ -72,6 +80,16 @@ const isWinners = (value: unknown): value is Winner[] =>
       typeof winner.name === "string",
   );
 
+const isLobby = (value: unknown): value is Snapshot["lobby"] =>
+  isObject(value) &&
+  hasOnly(value, ["count", "names"]) &&
+  isRound(value.count) &&
+  Array.isArray(value.names) &&
+  value.names.length <= Math.min(MAX_LOBBY, value.count) &&
+  value.names.every(
+    (name) => typeof name === "string" && name.length <= MAX_NAME,
+  );
+
 const KEYS = [
   "started",
   "title",
@@ -82,6 +100,8 @@ const KEYS = [
   "effects",
   "round",
   "joinable",
+  "joinOpen",
+  "lobby",
   "prize",
   "close",
 ] as const;
@@ -100,6 +120,8 @@ export const isSnapshot = (value: unknown): value is Snapshot =>
   isEffects(value.effects) &&
   isRound(value.round) &&
   typeof value.joinable === "boolean" &&
+  typeof value.joinOpen === "boolean" &&
+  (value.lobby === null || isLobby(value.lobby)) &&
   typeof value.prize === "string" &&
   value.prize.length <= MAX_PRIZE &&
   (value.close === null || isRound(value.close));

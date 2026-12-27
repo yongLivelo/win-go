@@ -21,6 +21,8 @@ export default function useFinishGame() {
       );
     }
     app.setCalledBalls([]);
+    // Whoever came too late for this game can join the next one.
+    app.setJoinOpen(true);
     app.setRound((round) => Math.max(Date.now(), round + 1));
   };
 

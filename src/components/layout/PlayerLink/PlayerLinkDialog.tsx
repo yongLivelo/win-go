@@ -21,8 +21,10 @@ export default function PlayerLinkDialog({
 
   const openTv = () => {
     // This PC's own address, so the TV works even without Wi-Fi or internet.
+    // Phones cannot use that one, so the TV also gets the link for its QR code.
+    const invite = link ? `#tv=${encodeURIComponent(`${link}#join`)}` : "";
     window.open(
-      `http://localhost:${event!.playerPort}/${event!.code}/`,
+      `http://localhost:${event!.playerPort}/${event!.code}/${invite}`,
       "_blank",
       "popup,noopener,width=1280,height=720",
     );
@@ -45,8 +47,8 @@ export default function PlayerLinkDialog({
       failed={failed}
       hint={
         isPublic
-          ? "Shows the board and the pattern. Anyone with this link can watch, from any network."
-          : "Shows the board and the pattern. Works only for phones on the same Wi-Fi as this PC. For everyone else, set the public address on the Dashboard."
+          ? "Shows who has joined, then the board and the pattern. Anyone with this link can watch, from any network."
+          : "Shows who has joined, then the board and the pattern. Works only for phones on the same Wi-Fi as this PC. For everyone else, set the public address on the Dashboard."
       }
       note={note}
       setNote={setNote}

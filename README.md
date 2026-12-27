@@ -20,11 +20,11 @@ Win Go calls the balls for a bingo party. You run the game on one PC, the TV sho
 
 Win Go runs on your PC. It has your side, and links for everyone else:
 
-| Side      | Address                                    | Who can open it                                                               |
-| --------- | ------------------------------------------ | ----------------------------------------------------------------------------- |
-| Your side | <http://localhost:5173>                    | Only you, on this PC                                                          |
-| Display   | The display link, with a secret code in it | Everyone you give the link to. They can only watch the board and the pattern. |
-| Invite    | The invite link, the same for all players  | Every player. They type their name, get a card, and report BINGO!.            |
+| Side      | Address                                    | Who can open it                                                                            |
+| --------- | ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Your side | <http://localhost:5173>                    | Only you, on this PC                                                                       |
+| Display   | The display link, with a secret code in it | Everyone you give the link to. They can only watch: who joined, the board and the pattern. |
+| Invite    | The invite link, the same for all players  | Every player. They type their name, get a card, and report BINGO!.                         |
 
 There are two ways to let players in. Set up the one you need, or both:
 
@@ -244,7 +244,7 @@ Play one short game with the real TV, speakers, printer and a few phones:
 
 - [ ] Win Go starts, and the Dashboard opens at <http://localhost:5173>.
 - [ ] You hear the shaker and the voice from the right speakers.
-- [ ] The TV window fills the TV.
+- [ ] The TV window fills the TV, and a phone can scan the QR code on it from where people sit.
 - [ ] A phone on your Wi-Fi opens the display link and shows each new ball.
 - [ ] Another phone scans the invite QR code and joins with a name, and you see that name on the Dashboard. After you start, it marks a number and reports BINGO!, and you see the report.
 - [ ] A phone with Wi-Fi off opens the public link, if you use one.
@@ -269,11 +269,11 @@ New to Win Go? Press **Watch demo** at the top of the Dashboard. It plays a shor
    - **More cards for everybody:** under **Players on phones**, set **Cards for each player** to 2, 3 or 4. Players who already joined get the same number. You can change it until the first ball, and between games.
    - You see who joined, with their card numbers, in that window and on the Dashboard. Press the X next to a name to remove a player. Their phone loses every card, and they can join again.
    - Every name can be used only once. "Lola" and " lola " count as the same, so the second one must add a last name or a nickname.
-   - Players can join until the first ball of a game is called. Later ones see the board, and can join after you press **Reset**.
+   - Joining closes when you press **Start the game**. For somebody who is late, press **Let more players join** next to **BINGO!** on the Game screen. That works until the first ball. Later ones see the board, and can join after you press **Reset**: joining is then open until the next first ball, or until you press **Close joining**.
    - **For players without a phone:** open **Printed cards (optional)**, pick a design, type how many, and press **Create cards**. You can add names under **Cards and player names**. There, each card also says whether you created it or a player joined with it on a phone, and you can delete a single card or remove its player. Press **Print** and print on A4 paper at 100%, or press **Download PDF** to keep a file. There are 4 cards on each page. To print only some cards, for example the ones you added later, type their numbers first, such as `1-5, 8`. To print a single card, you can also press **Print** on that card under **Cards and player names**.
-5. **TV.** Press **Display link** on the Dashboard, then **Open the TV window**. Drag that window to the TV, click it and press F11. The same display link is for people who only watch the board and the pattern. You also find it in the game controls (key M).
+5. **TV.** Press **Display link** on the Dashboard, then **Open the TV window**. Drag that window to the TV, click it and press F11. Before the game, the TV shows a QR code to join and the names of the players who joined. If you change the public address, open the TV window again, so the QR code is right. The same display link is for people who only watch: they see the names, the board and the pattern, but no QR code. You also find it in the game controls (key M).
    - Everybody also sees a line such as "3 players are close to BINGO!". It counts players who need one more number, or none, so it never tells that somebody has already won, and it has no names. Printed cards count too, also the ones nobody uses. To hide it, untick **Show how many players are close to BINGO!** under **TV and links**.
-6. **Start.** When everybody has joined, press **Start the game**. The cards appear on the phones by themselves. Until then, players see that they are in and that the game has not started.
+6. **Start.** When everybody has joined, press **Start the game**. The cards appear on the phones by themselves. Until then, players see that they are in and that the game has not started. After you press it, nobody new can join, and the TV and the phones show "Get ready! Joining is closed." until the first ball.
 7. **Play.** Press **Call** for one ball, or **Auto** to keep calling. A bar shows how long it takes until the next ball. Change the pause with the slider in the game controls (key M) or with ↑ and ↓, and the bar follows at once.
 8. **Check a winner.** Press **BINGO!**.
    - **Reports from phones:** a button such as "2 BINGO! reports" appears, only on your screen. Press it. The app shows for each card if it is right or what is missing. Press **Accept** or **Reject**, and only that player sees your answer. There can be several winners: accept them all, then press **Celebrate**. Everybody then sees their names and card numbers, on the TV and the phones too, until you press **Back to the Dashboard**. There, press **Back to the game** to play on for another prize, or **Set up a new game**. A right report also stops **Auto**, so you can check it first.
@@ -311,11 +311,11 @@ They work on the Game screen.
 
 ## What players can see
 
-They **can** see the title, theme, winning pattern, prize, called balls, how many players are close to BINGO! (if you leave that on), and a full-screen BINGO! with your effects when you press Celebrate. While that is open, they also see the names and card numbers of the winners. To show only the card number, leave the name of a printed card empty.
+Before the game starts, everybody with a link can see the names of the players who joined. They **can** also see the title, theme, winning pattern, prize, called balls, how many players are close to BINGO! (if you leave that on), and a full-screen BINGO! with your effects when you press Celebrate. While that is open, they also see the names and card numbers of the winners. To show only the card number, leave the name of a printed card empty.
 
 A player who joined also sees their own cards, and your answer to their own BINGO! reports. Somebody who tries a name that is already used is told so.
 
-They **cannot** see other cards, the list of players, who has won before you celebrate, how many cards won, or finished games. Apart from their name, their own marks and their BINGO! report they cannot change or send anything, they cannot open your Dashboard, and their page is silent until they tap **Turn on sound**.
+They **cannot** see other cards, the names of the players after the game started, who has won before you celebrate, how many cards won, or finished games. Apart from their name, their own marks and their BINGO! report they cannot change or send anything, they cannot open your Dashboard, and their page is silent until they tap **Turn on sound**.
 
 Anyone who has a link can use it and pass it on. The links stay the same after a restart. To stop the old links, press **Make a new link** in the Display link window. The invite link changes too. Players keep their card when they open the new one on the same phone.
 

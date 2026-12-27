@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Square,
   Trophy,
+  UserPlus,
   WifiOff,
   X,
 } from "lucide-react";
@@ -55,6 +56,9 @@ export default function BallCaller({
     enabledLetters,
     pause,
     setPause,
+    cardMode,
+    joinOpen,
+    setJoinOpen,
     celebrating,
     setCelebrating,
   } = useAppContext();
@@ -331,6 +335,11 @@ export default function BallCaller({
         >
           <Trophy /> BINGO!
         </Button>
+        {cardMode === "app" && !calledBalls.length && (
+          <Button variant="secondary" onClick={() => setJoinOpen(!joinOpen)}>
+            <UserPlus /> {joinOpen ? "Close joining" : "Let more players join"}
+          </Button>
+        )}
         <div role="status">
           <WinnerNotice
             onOpen={() => setBingoView("winners")}

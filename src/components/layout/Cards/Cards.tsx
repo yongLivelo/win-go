@@ -268,8 +268,9 @@ export default function Cards() {
         <h3 className="text-lg font-bold">Players on phones</h3>
         <p className="text-ink/80">
           Press <strong>Invite players</strong> below. Everybody opens the same
-          link, types a name and gets their cards. They can join before you
-          start, and between games until the first ball.
+          link, types a name and gets their cards. They can join until you press{" "}
+          <strong>Start the game</strong>. For somebody who is late, press{" "}
+          <strong>Let more players join</strong> on the Game screen.
         </p>
         <fieldset
           disabled={calledBalls.length > 0}

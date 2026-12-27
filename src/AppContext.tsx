@@ -67,6 +67,9 @@ interface AppContextProps {
   /** True from Start the game until the organizer sets up a new one. */
   live: boolean;
   setLive: (live: boolean) => void;
+  /** Whether players can join a started game until its first ball. */
+  joinOpen: boolean;
+  setJoinOpen: (open: boolean) => void;
   /** The winners on the BINGO! screen, or null when it is closed. */
   celebrating: Winner[] | null;
   setCelebrating: (winners: Winner[] | null) => void;
@@ -182,6 +185,11 @@ const AppProvider = ({ children }: { children: ReactNode }) => {
   );
   const history = useMemo(() => readHistory(savedHistory), [savedHistory]);
   const [live, setLive] = useLocalStorage("bingo-live", false, isBoolean);
+  const [joinOpen, setJoinOpen] = useLocalStorage(
+    "bingo-join-open",
+    true,
+    isBoolean,
+  );
   const [celebrating, setCelebrating] = useState<Winner[] | null>(null);
   const [effects, setEffects] = useLocalStorage<EffectId[]>(
     "bingo-effects",
@@ -248,6 +256,8 @@ const AppProvider = ({ children }: { children: ReactNode }) => {
         setHistory,
         live,
         setLive,
+        joinOpen,
+        setJoinOpen,
         celebrating,
         setCelebrating,
         effects,

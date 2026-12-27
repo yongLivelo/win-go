@@ -110,6 +110,7 @@ export default function Dashboard({
     }
     // Fixed now, so games after midnight keep the date of the event.
     app.setDate(app.date || today());
+    app.setJoinOpen(false);
     app.setLive(true);
     onGame();
   };
@@ -213,7 +214,8 @@ export default function Dashboard({
               </Button>
               <p className="text-ink/80">
                 For the TV and for people who only watch. Until you start the
-                game, they see “Waiting for the game to start”.
+                game, they see who has joined. The TV window also shows a QR
+                code to join.
               </p>
             </div>
             {app.cardMode === "app" && (

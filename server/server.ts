@@ -18,7 +18,7 @@ const MAX_JOIN = 1024;
 
 /** What the organizer's browser can send, and how large it may be. */
 const LIMITS: Record<string, number> = {
-  "/api/snapshot": 8 * 1024,
+  "/api/snapshot": 16 * 1024,
   "/api/cards": 256 * 1024,
   "/api/reports": 1024,
 };
@@ -65,6 +65,7 @@ type Chunk = {
   css?: string[];
   assets?: string[];
   imports?: string[];
+  dynamicImports?: string[];
 };
 
 /** Only what player.html itself needs, followed through the build manifest. */
@@ -77,9 +78,15 @@ export const playerFiles = (dist: string) => {
   const add = (key: string) => {
     if (seen.has(key)) return;
     seen.add(key);
-    const { file, css = [], assets = [], imports = [] } = manifest[key];
+    const {
+      file,
+      css = [],
+      assets = [],
+      imports = [],
+      dynamicImports = [],
+    } = manifest[key];
     for (const name of [file, ...css, ...assets]) names.add(name);
-    imports.forEach(add);
+    [...imports, ...dynamicImports].forEach(add);
   };
   add("player.html");
   return readFiles(dist, names);
@@ -283,7 +290,7 @@ export const createPlayerServer = ({
               return send(res, 413, "Too large\n", { Connection: "close" });
             }
             // Later than that, players could try cards until one wins.
-            const open = game.joinable && !game.calledBalls.length;
+            const open = game.joinOpen && !game.calledBalls.length;
             if (!open && !desk.isWaiting(token) && !desk.find(token)) {
               return send(res, 403, "Not now\n");
             }
