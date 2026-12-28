@@ -1,6 +1,18 @@
 # Win Go
 
-Win Go calls the balls for a bingo party. You run the game on one PC, the TV shows the board, and everybody can follow along on their phone. It can also make bingo cards, to print or to play on a phone, and tell you, privately, who has won.
+**Everybody loves bingo night. Nobody loves running it.**
+
+Your TV is the board, everyone's phone is their card, and your PC calls the balls out loud. When somebody presses BINGO!, the game stops and you know right away if the card is good. Then the whole room celebrates.
+
+[![Players join with a QR code, play on their phones, call BINGO! and celebrate](pitch/win-go.gif)](pitch/win-go.mp4)
+
+**[▶ Watch the video, with sound (1.5 minutes)](pitch/win-go.mp4)**
+
+- **Nothing to install for your guests.** They scan one code, type their name, and get a card.
+- **No phone? No problem.** Print cards for them.
+- **Make it yours.** Pick the theme, the winning pattern, the prize and the music.
+
+Ready to host? Start with [what you need](#what-you-need).
 
 ## Contents
 
@@ -259,10 +271,10 @@ Then press **Reset**. Keep the cards you printed.
 
 ## Party night
 
-New to Win Go? Press **Watch demo** at the top of the Dashboard. It plays a short video of a whole game, from setting up to the winner. **Save video** gives you the file to send to others. To use another video, replace `src/assets/demo.mp4` with an MP4 of the same name and start `npm run party` again.
+New to Win Go? Press **Watch demo** at the top of the Dashboard. It plays the guide for you, the organizer: a whole game, from setting up to the winner. **Video for players** switches to the one that players see when they press **How to play** on their phone, before the game starts. A voice explains each step in both. **Save video** gives you the file to send to others. To use other videos, replace `src/assets/demo.mp4` or `src/assets/how-to-play.mp4` with an MP4 of the same name and start `npm run party` again.
 
 1. **Start.** Connect the TV as a second screen (extend, not duplicate). Start Win Go and open <http://localhost:5173>.
-2. **Set up the event** on the Dashboard: title, date, the prize of the next game if there is one, theme, winning pattern, and sound. There is built-in music **while playing**, which starts with the game and gets quieter while a ball is called, and **while celebrating**. Press **Use my own** to choose your own file, or untick **Music** or **BINGO! music** for silence. When you press **Celebrate**, the BINGO! music starts from its beginning and the other pauses, until you press **Back to the Dashboard**. Both play only on your PC.
+2. **Set up the event** on the Dashboard: title, date, the prize of the next game if there is one, theme, winning pattern, and sound. There is built-in music **while playing**, which starts with the game and gets quieter while a ball is called, and **while celebrating**. Press **Use my own** to choose your own file, or untick **Music** or **BINGO! music** for silence. When you press **Celebrate**, the BINGO! music starts from its beginning and the other pauses, until you press **Back to the Dashboard**. Both also play on a display that runs on another device, after somebody taps **Turn on sound** there. It follows your **Music** and **BINGO! music** settings, but always plays the built-in music, never your own file. Phones with a card play no music.
    - **Winning pattern:** press **Any line**, **Four corners**, **X** or **Full card**, or mark your own squares. With **Any line**, any full row, column or diagonal wins, and the free center counts. The TV and the phones then show the lines one after the other.
    - **Prize:** everybody sees "Playing for: ..." during the game, and the prize next to the winners when you celebrate. It stays until you change it, so check it before every game.
    - **Celebration:** mix confetti, fireworks, balloons, streamers, golden rain, party lights, party horns, a drum roll and cheering. Press **Try it** to see and hear your mix. Players do not see this preview. The **Effects** slider sets how loud the effects are on your PC.
@@ -280,7 +292,9 @@ New to Win Go? Press **Watch demo** at the top of the Dashboard. It plays a shor
 6. **Start.** When everybody has joined, press **Start the game**. The cards appear on the phones by themselves. Until then, players see that they are in and that the game has not started. After you press it, nobody new can join, and the TV and the phones show "Get ready! Joining is closed." until the first ball.
 7. **Play.** Press **Call** for one ball, or **Auto** to keep calling. A bar shows how long it takes until the next ball. Change the pause with the slider in the game controls (key M) or with ↑ and ↓, and the bar follows at once.
 8. **Check a winner.** Press **BINGO!**.
-   - **Reports from phones:** a button such as "2 BINGO! reports" appears, only on your screen. Press it. The app shows for each card if it is right or what is missing. Press **Accept** or **Reject**, and only that player sees your answer. There can be several winners: accept them all, then press **Celebrate**. Everybody then sees their names and card numbers, on the TV and the phones too, until you press **Back to the Dashboard**. There, press **Back to the game** to play on for another prize, or **Set up a new game**. A right report also stops **Auto**, so you can check it first.
+   - **Reports from phones:** a button such as "2 BINGO! reports" appears, only on your screen. Press it. The app shows for each card if it is right or what is missing. Press **Accept** or **Reject**, and only that player sees your answer. There can be several winners: accept them all, then press **Celebrate**. Everybody then sees their names and card numbers, on the TV and the phones too, until you press **Back to the Dashboard**. There, press **Back to the game** to play on for another prize, or **Set up a new game**. Every report also stops **Auto**, right or wrong, so you can check it first. Press **Auto** again to go on. Until you answer, the display shows who called BINGO!, with their name and card number, but not if it is right.
+   - **Sleepers:** a card wins only until the next ball is called. The app gives time for that: when a ball completes a card, **Auto** waits 4 seconds longer. With **Call** you decide yourself how long to wait. A card that nobody claimed in time is a sleeper: it cannot win anymore in this game, also not with another line. The app tells you when a report is for a sleeper. Several cards can win on the same ball.
+   - **Disqualify:** for a wrong or late BINGO!, you can also press **Disqualify** and write a reason, which only that player sees. They are out of this game with all their cards, and can play again in the next one. To take it back, press **Reject**.
    - With printed cards from this app, type the card number and press **Verify card**. If it is right, press **Celebrate**. A small notice such as "2 cards won" also tells you, only on your screen, that somebody has won. Press it to see which cards.
    - With their own cards, compare the card with the board yourself, then press **Celebrate**.
 9. **Next game.** Open the game controls (key M) and press **Reset**. The finished game is saved under **Finished games** on the Dashboard. If you started a game by mistake, press **Cancel game** instead: it is not saved, and players keep their cards. To change the event first, press **Set up a new game** on the Dashboard instead.
@@ -292,7 +306,7 @@ For players who opened the invite link. It works best when the phone is upright.
 1. **Join.** Type your name and press **Join**. Keep the page open: your card appears when the game starts.
 2. **Mark.** Tap a number on your card after it was called. Tap it again to remove the mark. You can mark any number, called or not, so check the called balls first: only called numbers count. With several cards, mark the number on each card yourself. Scroll down to see them all.
 3. **Look.** Press **Board and pattern** to see all called numbers and the pattern you need. Press **My card** to go back.
-4. **Win.** When your marks fill the pattern, press **BINGO!**. The organizer checks your card, and the answer appears on your phone. If your marks do not fill the pattern yet, the app asks you to press it again. With several cards, it sends the card that is full.
+4. **Win.** **BINGO!** lights up when your marks fill the pattern. Press it before the next ball is called, or your card is a sleeper and is out for this game. The app does not check your marks: the game stops, the organizer checks your card, and the answer appears on your phone. After a wrong BINGO! you can go on, unless the organizer disqualifies you. With several cards, it sends every card that is full.
 
 Your card and marks stay after a refresh. You keep the same card in the next game, without the marks.
 
@@ -315,7 +329,7 @@ They work on the Game screen.
 
 ## What players can see
 
-Before the game starts, everybody with a link can see the names of the players who joined. They **can** also see the title, theme, winning pattern, prize, called balls, how many players are close to BINGO! (if you leave that on), and a full-screen BINGO! with your effects when you press Celebrate. While that is open, they also see the names and card numbers of the winners. To show only the card number, leave the name of a printed card empty.
+Before the game starts, everybody with a link can see the names of the players who joined. They **can** also see the title, theme, winning pattern, prize, called balls, how many players are close to BINGO! (if you leave that on), and a full-screen BINGO! with your effects when you press Celebrate. While that is open, they also see the names and card numbers of the winners. When somebody reports BINGO! from a phone, the display shows their name and card number until you answer. To show only the card number, leave the name of a printed card empty.
 
 A player who joined also sees their own cards, and your answer to their own BINGO! reports. Somebody who tries a name that is already used is told so.
 
@@ -331,8 +345,8 @@ Anyone who has a link can use it and pass it on. The links stay the same after a
 - **Phones cannot open the link.** The Wi-Fi link works only on the same Wi-Fi, not on a guest network. Check the firewall step of your setup. If `npm run party` shows more than one link, try the others. For the public link, check that the Funnel window is still open. After **Make a new link**, only the newest link works.
 - **"The name is already taken", but it is the same player.** They use another phone or another browser, for example first inside a chat app and then in Safari. On the Dashboard, open **Cards and player names**, press **QR** next to their card, and let them scan it. Or remove the player with the X, and they can join again with a new card.
 - **"You are not in the game anymore" on a phone.** You removed that player or deleted all cards. They can join again.
-- **No sound on a phone.** Tap **Turn on sound** at the top of the player page. Phones need this tap again after a refresh, and sometimes after the screen was locked. Turn up the media volume. The sound can come about a second later than on your PC, so in the same room it is nicer to leave the phones silent. Music plays only on your PC.
-- **No sound on the PC.** Sound comes from your window, not from the TV window. Check **Voice** and **Shaker** in the settings, the volume of the PC, and which speakers it uses. With an HDMI cable, sound may go to the TV.
+- **No sound on a phone.** Tap **Turn on sound** at the top of the player page. Phones need this tap again after a refresh, and sometimes after the screen was locked. Turn up the media volume. The sound can come about a second later than on your PC, so in the same room it is nicer to leave the phones silent. Phones with a card play no music.
+- **No sound on the PC.** Sound comes from your window, not from the TV window on the same PC. Check **Voice** and **Shaker** in the settings, the volume of the PC, and which speakers it uses. With an HDMI cable, sound may go to the TV.
 - **Effects do not move.** The device is set to reduce motion or animations. Turn that off in its accessibility settings.
 - **The music does not start.** Browsers block sound until you click. Click anywhere in your window. If it says it cannot play the file, try an MP3.
 - **The PC went to sleep.** Wake it. The game is saved. If phones stay on "Reconnecting", start `npm run party` again, and the Funnel too if you use it. Then repeat the keep-awake step.
