@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   cardLabel,
-  closestCard,
   countClose,
   dealCards,
   generateCards,
@@ -288,13 +287,6 @@ test("the count of close players has no double players and never drops", () => {
     assert.equal(last, 31);
   }
   assert.equal(countClose(cards, emptyPattern, balls), 0);
-});
-
-test("closestCard finds the winner, or the card with the fewest missing", () => {
-  const other = { ...generateCards(1, 2)[0], id: 2 };
-  other.grid = card.grid.map((column) => column.map((n) => n && n + 5));
-  assert.equal(closestCard([other, card], anyLine, [1, 2, 3]).id, 1);
-  assert.equal(closestCard([card, other], anyLine, [6, 7, 8, 9, 10]).id, 2);
 });
 
 test("pickCards reads a list like the pages in a print window", () => {

@@ -25,6 +25,8 @@ export const createCardDesk = (key: string) => {
   /** By token and card number, because a new card can get an old number. */
   const reports = new Map<string, Report>();
   const opened = new Set<string>();
+  /** Why, by token, for the players who are out of this game. */
+  const disqualified = new Map<string, string>();
 
   /** Made from the squares too, so an old link never opens a new card. */
   const tokenOf = ({ id, grid, token }: PlayerCard) =>
@@ -89,12 +91,14 @@ export const createCardDesk = (key: string) => {
       if (newRound === round) return;
       round = newRound;
       reports.clear();
+      disqualified.clear();
     },
     find: (token: string) => {
       const own = cards.get(token);
       return (
         own && {
           name: own[0].name,
+          disqualified: disqualified.get(token) ?? null,
           cards: own.map(({ id, grid }) => ({
             id,
             grid,
@@ -112,6 +116,7 @@ export const createCardDesk = (key: string) => {
     /** One per card. After a rejection the player can report again. */
     report: (token: string, id: number, calls: number) => {
       if (!cards.get(token)?.some((card) => card.id === id)) return false;
+      if (disqualified.has(token)) return true;
       const key = keyOf(token, id);
       const last = reports.get(key);
       if (last && last.status !== "rejected") return true;
@@ -128,6 +133,24 @@ export const createCardDesk = (key: string) => {
       if (!isDecision(value)) return false;
       const report = openReports().find(({ id }) => id === value.id);
       if (!report) return false;
+      const [token, own] = Array.from(cards).find(([, own]) =>
+        own.some(({ id }) => id === value.id),
+      )!;
+      const others = own.flatMap(
+        ({ id }) => reports.get(keyOf(token, id)) ?? [],
+      );
+      if (value.status === "disqualified") {
+        disqualified.set(token, cleanName(value.reason ?? ""));
+        for (const other of others) {
+          if (other.status === "waiting") other.status = "disqualified";
+        }
+      } else if (report.status === "disqualified") {
+        // Any other answer takes it back, for all cards of the player.
+        disqualified.delete(token);
+        for (const other of others) {
+          if (other.status === "disqualified") other.status = "rejected";
+        }
+      }
       report.status = value.status;
       return true;
     },

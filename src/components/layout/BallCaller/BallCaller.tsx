@@ -24,6 +24,7 @@ import { drawBall } from "@/utils/drawBall";
 import useFinishGame from "@/hooks/useFinishGame";
 import useInterval from "@/hooks/useInterval";
 import useReports from "@/hooks/useReports";
+import useWinners from "@/hooks/useWinners";
 import { MAX_PAUSE, MIN_PAUSE } from "@/utils/settings";
 import { shortcutFor, shortcuts, type ShortcutId } from "@/utils/shortcuts";
 import { MAX_WINNERS } from "@/utils/snapshot";
@@ -31,6 +32,9 @@ import { callLength, playCall } from "@/utils/sound";
 import ControlsDrawer from "./ControlsDrawer";
 import NextCall, { type LastCall } from "./NextCall";
 import WinnerNotice from "./WinnerNotice";
+
+/** Added to the auto pause when a ball completes a card, for time to claim. */
+const CLAIM_PAUSE = 4000;
 
 export default function BallCaller({
   shown,
@@ -61,6 +65,7 @@ export default function BallCaller({
     setJoinOpen,
     celebrating,
     setCelebrating,
+    setCelebrated,
   } = useAppContext();
   const { finishGame, closeGame } = useFinishGame();
   const [lastCall, setLastCall] = useState<LastCall>({
@@ -78,6 +83,12 @@ export default function BallCaller({
   const helpRef = useRef<HTMLHeadingElement>(null);
 
   const hasBallsLeft = drawBall(enabledLetters, calledBalls) !== undefined;
+
+  const canClaim = useWinners().some(
+    ({ state, callNumber }) =>
+      state === "won" && callNumber === calledBalls.length,
+  );
+  const wait = pause + (canClaim ? CLAIM_PAUSE : 0);
 
   const callBall = async () => {
     if (speaking) return;
@@ -97,7 +108,7 @@ export default function BallCaller({
 
   // Compares with the pause of this moment, so a change counts at once.
   const autoCall = () => {
-    if (performance.now() - (lastCall.end ?? 0) >= pause) void callBall();
+    if (performance.now() - (lastCall.end ?? 0) >= wait) void callBall();
   };
 
   const resetBalls = () => {
@@ -118,18 +129,17 @@ export default function BallCaller({
 
   useInterval(autoCall, 100, isAutoCalling);
 
-  // A right BINGO! from a phone stops the calls, so it can be checked first.
+  // Every BINGO! from a phone stops the calls, so it can be checked first.
   const reports = useReports().filter(({ status }) => status === "waiting");
-  const rightReports = reports.filter(
-    ({ result }) => result.status === "won",
-  ).length;
+  const waitingIds = reports.map(({ card }) => card.id).join();
   useEffect(() => {
-    if (rightReports) setisAutoCalling(false);
-  }, [rightReports]);
+    if (waitingIds) setisAutoCalling(false);
+  }, [waitingIds]);
 
   const celebrate = (winners: PlayerCard[]) => {
     setisAutoCalling(false);
     setBingoView(null);
+    setCelebrated((ids) => [...ids, ...winners.map(({ id }) => id)]);
     // shortcut: 20 names, show them in turns if more ever win at once
     setCelebrating(
       winners
@@ -225,7 +235,7 @@ export default function BallCaller({
   else if (!hasBallsLeft) hint = "All balls for this pattern are called.";
 
   const nextCall = isAutoCalling && hasBallsLeft && (
-    <NextCall lastCall={lastCall} pause={pause} />
+    <NextCall lastCall={lastCall} pause={wait} />
   );
   const pauseText = `Auto pause: ${pause / 1000}s`;
 

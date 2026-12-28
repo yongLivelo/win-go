@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { cleanName, MAX_NAME } from "@/utils/cards";
 import type { Snapshot } from "@/utils/snapshot";
 import { ask } from "./ask";
+import HowToPlay from "./HowToPlay";
 import Message from "./Message";
 
 const problemOf = (status: number, name: string) => {
@@ -94,6 +95,7 @@ export default function JoinForm({
         <Button type="submit" size="lg" disabled={sending}>
           {sending ? "Joining..." : "Join"}
         </Button>
+        <HowToPlay />
         <p role="alert" className="min-h-12 font-bold text-title">
           {problem}
         </p>

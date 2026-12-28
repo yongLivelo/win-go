@@ -15,6 +15,8 @@ type Marks = Record<number, number[]>;
 type Saved = { round: number; marks: Marks; reports: Reports };
 type Answer = {
   name: string;
+  /** The reason, or null when the player is still in the game. */
+  disqualified: string | null;
   cards: { id: number; grid: number[][]; report: ReportStatus | null }[];
 };
 
@@ -44,6 +46,8 @@ export default function useMyCards(
   const url = `card/${encodeURIComponent(token)}`;
   const [cards, setCards] = useState<PlayerCard[]>([]);
   const [gone, setGone] = useState(false);
+  // shortcut: a restarted server forgets it, then the organizer decides again
+  const [disqualified, setDisqualified] = useState<string | null>(null);
   const [saved, setSaved] = useLocalStorage<Saved>(
     `win-go-card-${token}`,
     clean(round),
@@ -62,13 +66,15 @@ export default function useMyCards(
   );
 
   const accept = useCallback(
-    ({ cards }: Answer) =>
+    ({ cards, disqualified }: Answer) => {
+      setDisqualified(disqualified);
       update(({ reports }) => ({
         reports: cards.reduce(
           (all, { id, report }) => (report ? { ...all, [id]: report } : all),
           reports,
         ),
-      })),
+      }));
+    },
     [update],
   );
 
@@ -132,5 +138,5 @@ export default function useMyCards(
       };
     });
 
-  return { cards, gone, marks, reports, toggleMark, sendReport };
+  return { cards, gone, disqualified, marks, reports, toggleMark, sendReport };
 }

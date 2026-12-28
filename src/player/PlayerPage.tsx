@@ -9,6 +9,7 @@ import Monitor from "@/components/layout/Monitor";
 import Pattern from "@/components/layout/Pattern/Pattern";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { formatCardNumber } from "@/utils/cards";
 import { lettersIn } from "@/utils/letters";
 import type { Snapshot } from "@/utils/snapshot";
 import CardGame from "./CardGame";
@@ -82,7 +83,7 @@ function Game({ game }: { game: Snapshot }) {
 /** What everybody with a link sees: the board, or also their own card. */
 export default function PlayerPage() {
   const { game, connection } = usePublicGame();
-  const sound = useSound(game);
+  const sound = useSound(game, !link);
   const title = game?.title || "Bingo";
 
   useLayoutEffect(() => {
@@ -129,6 +130,18 @@ export default function PlayerPage() {
             >
               Get ready!{" "}
               {game.joinOpen ? "You can still join." : "Joining is closed."}
+            </p>
+          )}
+          {!link && game.claims.length > 0 && (
+            <p
+              role="status"
+              className="shrink-0 text-balance bg-accent px-3 py-2 text-center font-bold text-accent-ink [overflow-wrap:anywhere] lg:py-1 lg:text-[clamp(1.25rem,4vh,3rem)] lg:leading-snug"
+            >
+              BINGO! called by{" "}
+              {game.claims
+                .map(({ id, name }) => `${name} ${formatCardNumber(id)}`.trim())
+                .join(", ")}
+              . Checking...
             </p>
           )}
           <Game game={game} />

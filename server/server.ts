@@ -260,7 +260,7 @@ export const createPlayerServer = ({
   makeServer((req, res) => {
     secure(
       res,
-      "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src data:",
+      "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src data:; media-src 'self'",
     );
     const [url, query] = req.url!.split("?");
     const [, guess, ...rest] = url.split("/");

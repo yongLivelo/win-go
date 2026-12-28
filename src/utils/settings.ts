@@ -33,7 +33,7 @@ export const defaultSound: SoundSettings = {
   effectsVolume: 80,
 };
 
-const isVolume = (value: unknown) =>
+export const isVolume = (value: unknown) =>
   typeof value === "number" && value >= 0 && value <= 100;
 
 /** Settings saved by an older version do not have all of them. */

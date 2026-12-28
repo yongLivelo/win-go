@@ -2,6 +2,7 @@ import { themes } from "../themes.ts";
 import { isEffects, type EffectId } from "./effects.ts";
 import { MAX_NAME } from "./cards.ts";
 import { LETTERS, type Pattern } from "./letters.ts";
+import { isVolume } from "./settings.ts";
 
 export const MAX_TITLE = 80;
 export const MAX_PRIZE = 40;
@@ -24,7 +25,11 @@ export type Snapshot = {
   calledBalls: number[];
   /** The winners to show, only from Celebrate until it is closed. */
   celebrating: Winner[] | null;
+  /** Who called BINGO! and waits for a check. Never tells if it is right. */
+  claims: Winner[];
   effects: EffectId[];
+  /** How loud the music on the display is, from 0 (off) to 100. */
+  music: { playing: number; celebrating: number };
   /** Changes with every new game, so phones know when to clear their marks. */
   round: number;
   /** False when players bring their own cards. */
@@ -97,7 +102,9 @@ const KEYS = [
   "pattern",
   "calledBalls",
   "celebrating",
+  "claims",
   "effects",
+  "music",
   "round",
   "joinable",
   "joinOpen",
@@ -117,7 +124,11 @@ export const isSnapshot = (value: unknown): value is Snapshot =>
   isPattern(value.pattern) &&
   isBallList(value.calledBalls) &&
   (value.celebrating === null || isWinners(value.celebrating)) &&
+  isWinners(value.claims) &&
   isEffects(value.effects) &&
+  isObject(value.music) &&
+  hasOnly(value.music, ["playing", "celebrating"]) &&
+  Object.values(value.music).every(isVolume) &&
   isRound(value.round) &&
   typeof value.joinable === "boolean" &&
   typeof value.joinOpen === "boolean" &&

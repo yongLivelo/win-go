@@ -27,7 +27,9 @@ const snapshot = {
   pattern: { B: [true, ...none.slice(1)], I: none, N: none, G: none, O: none },
   calledBalls: [1, 75],
   celebrating: null,
+  claims: [{ id: 1, name: "Zoe" }],
   effects: ["confetti"],
+  music: { playing: 40, celebrating: 80 },
   round: 1,
   joinable: true,
   joinOpen: false,
@@ -161,6 +163,8 @@ test("private or broken data is refused and the old snapshot stays", async () =>
     { ...snapshot, celebrating: "Ana" },
     { ...snapshot, celebrating: [{ id: 1, name: "Ana", grid: [] }] },
     { ...snapshot, celebrating: Array(21).fill({ id: 1, name: "Ana" }) },
+    { ...snapshot, claims: null },
+    { ...snapshot, claims: [{ id: 1, name: "Ana", verdict: "wrong" }] },
     { ...snapshot, joinable: 1 },
     { ...snapshot, joinOpen: undefined },
     { ...snapshot, lobby: ["Ana"] },
@@ -169,6 +173,9 @@ test("private or broken data is refused and the old snapshot stays", async () =>
     { ...snapshot, lobby: { count: 1, names: ["x".repeat(41)] } },
     { ...snapshot, lobby: { count: 61, names: Array(61).fill("Ana") } },
     { ...snapshot, effects: ["Ana"] },
+    { ...snapshot, music: { playing: 40 } },
+    { ...snapshot, music: { playing: 101, celebrating: 0 } },
+    { ...snapshot, music: { playing: 1, celebrating: 1, file: "a.mp3" } },
     { ...snapshot, round: -1 },
     { ...snapshot, round: "1" },
     { ...snapshot, effects: ["horns", "horns"] },
@@ -400,6 +407,7 @@ test("a card opens only with its own link", async () => {
   assert.notEqual(links[1], links[2]);
   assert.deepEqual(JSON.parse((await openCard(links[2])).body), {
     name: "",
+    disqualified: null,
     cards: [{ id: 2, grid: cards[1].grid, report: null }],
   });
   assert.equal((await openCard("0".repeat(32))).status, 404);
@@ -588,6 +596,48 @@ test("a player with two cards reports each one apart", async () => {
     },
   );
   assert.equal(again.status, 409);
+  await post(snapshot);
+});
+
+test("a disqualified player is out with all cards until the next game", async () => {
+  await post(snapshot);
+  const token = "f".repeat(32);
+  const own = newCards(3).map((card) => ({ ...card, name: "Fe", token }));
+  await sendTo("/api/cards", own);
+  const url = `/${code.get()}/card/${token}`;
+  const bingo = (id: number) =>
+    ask(player, `${url}/bingo?round=1&card=${id}`, { method: "POST" });
+  const seen = async () => {
+    const { disqualified, cards } = JSON.parse((await ask(player, url)).body);
+    return [
+      disqualified,
+      ...cards.map(({ report }: { report: string | null }) => report),
+    ];
+  };
+  const decide = (status: string, reason?: string) =>
+    sendTo("/api/reports", { id: 1, status, reason });
+
+  await bingo(1);
+  await bingo(2);
+  await decide("disqualified", "Two false\nBINGO!s");
+  await bingo(3);
+  const out = "disqualified";
+  assert.deepEqual(await seen(), ["Two false BINGO!s", out, out, null]);
+  const shown = (await ask(player, `/${code.get()}/state`)).body;
+  assert.doesNotMatch(shown, /false BINGO|disqualified/);
+
+  // Rejecting instead takes it back.
+  await decide("rejected");
+  assert.deepEqual(await seen(), [null, "rejected", "rejected", null]);
+
+  // A sleeper stays out, a disqualification without a reason counts too.
+  await decide("sleeper");
+  await bingo(1);
+  assert.deepEqual(await seen(), [null, "sleeper", "rejected", null]);
+  await decide("disqualified");
+  assert.deepEqual(await seen(), ["", out, "rejected", null]);
+  await post({ ...snapshot, round: 2 });
+  assert.deepEqual(await seen(), [null, null, null, null]);
   await post(snapshot);
 });
 

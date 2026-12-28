@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import celebratingUrl from "@/assets/music/celebrating.mp3";
+import playingUrl from "@/assets/music/playing.mp3";
 import { bingoUrl, callUrl, shakeUrl } from "@/utils/clips";
 import { playEffects } from "@/utils/effectSounds";
-import { soundFor } from "@/utils/playerSound";
+import { musicFor, soundFor } from "@/utils/playerSound";
 import type { Snapshot } from "@/utils/snapshot";
+
+const tracks = { playing: playingUrl, celebrating: celebratingUrl };
 
 const clips = new Map<string, Promise<AudioBuffer>>();
 
@@ -21,12 +25,56 @@ const load = (context: AudioContext, url: string) => {
   return clip;
 };
 
-/** Plays the calls on a phone. Browsers allow that only after a tap. */
-export default function useSound(game: Snapshot | null) {
+/**
+ * Plays the calls, and on the display also the music. Browsers allow that only
+ * after a tap.
+ */
+export default function useSound(game: Snapshot | null, withMusic: boolean) {
   const [on, setOn] = useState(false);
   const context = useRef<AudioContext>();
   const stop = useRef(() => {});
   const before = useRef<Snapshot | null>(null);
+  const musicGain = useRef<GainNode>();
+  const [ducked, setDucked] = useState(false);
+  const track = on && withMusic && game ? musicFor(game) : null;
+  const level = track && game ? game.music[track] / 100 : 0;
+
+  useEffect(() => {
+    const audio = context.current;
+    if (!track || !audio) return;
+    const gain = audio.createGain();
+    gain.gain.value = 0;
+    gain.connect(audio.destination);
+    musicGain.current = gain;
+    const source = audio.createBufferSource();
+    source.loop = true;
+    source.connect(gain);
+    let stopped = false;
+    load(audio, tracks[track]).then(
+      (buffer) => {
+        if (stopped) return;
+        source.buffer = buffer;
+        source.start();
+      },
+      (error) => console.warn("Could not play the music", error),
+    );
+    return () => {
+      stopped = true;
+      source.disconnect();
+      if (source.buffer) source.stop();
+      gain.disconnect();
+    };
+  }, [track]);
+
+  // Quieter while a ball is called, as on the PC.
+  useEffect(() => {
+    if (!track || !context.current) return;
+    musicGain.current?.gain.setTargetAtTime(
+      level * (ducked ? 0.2 : 1),
+      context.current.currentTime,
+      0.15,
+    );
+  }, [track, level, ducked]);
 
   const play = async (audio: AudioContext, urls: string[]) => {
     stop.current();
@@ -35,19 +83,25 @@ export default function useSound(game: Snapshot | null) {
     stop.current = () => {
       stopped = true;
       source?.stop();
+      setDucked(false);
     };
-    // Loaded together, so a slow connection leaves no gap between them.
-    const buffers = await Promise.all(urls.map((url) => load(audio, url)));
-    for (const buffer of buffers) {
-      if (stopped) return;
-      source = audio.createBufferSource();
-      source.buffer = buffer;
-      source.connect(audio.destination);
-      const ended = new Promise((resolve) => {
-        source!.onended = resolve;
-      });
-      source.start();
-      await ended;
+    setDucked(true);
+    try {
+      // Loaded together, so a slow connection leaves no gap between them.
+      const buffers = await Promise.all(urls.map((url) => load(audio, url)));
+      for (const buffer of buffers) {
+        if (stopped) return;
+        source = audio.createBufferSource();
+        source.buffer = buffer;
+        source.connect(audio.destination);
+        const ended = new Promise((resolve) => {
+          source!.onended = resolve;
+        });
+        source.start();
+        await ended;
+      }
+    } finally {
+      if (!stopped) setDucked(false);
     }
   };
 

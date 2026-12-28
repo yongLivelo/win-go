@@ -11,7 +11,7 @@ export default function useSetPattern() {
   return (pattern: Pattern) => {
     if (calledBalls.length && calledBalls !== allowedFor.current) {
       const ok = confirm(
-        "Change the pattern in the middle of the game? This changes who has won: winning cards can appear or disappear.",
+        "Change the pattern in the middle of the game? This changes who has won: cards that already fill the new pattern become sleepers.",
       );
       if (!ok) return;
       allowedFor.current = calledBalls;

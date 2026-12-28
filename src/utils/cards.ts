@@ -261,17 +261,6 @@ export function verifyCard(
   return best;
 }
 
-/** The card that has won, or else the one with the fewest missing numbers. */
-export const closestCard = (
-  cards: PlayerCard[],
-  pattern: Pattern,
-  calledBalls: number[],
-) => {
-  const far = (card: PlayerCard) =>
-    distance(verifyCard(card, pattern, calledBalls));
-  return cards.reduce((best, card) => (far(card) < far(best) ? card : best));
-};
-
 /**
  * How many players need one more number, or none. Those who need none stay in,
  * so the count never drops and gives away that somebody has won.

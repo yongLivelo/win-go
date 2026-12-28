@@ -73,6 +73,9 @@ interface AppContextProps {
   /** The winners on the BINGO! screen, or null when it is closed. */
   celebrating: Winner[] | null;
   setCelebrating: (winners: Winner[] | null) => void;
+  /** The numbers of the cards already celebrated in this game. */
+  celebrated: number[];
+  setCelebrated: Dispatch<SetStateAction<number[]>>;
   effects: EffectId[];
   setEffects: (effects: EffectId[]) => void;
   /** Changes with every new game. */
@@ -191,6 +194,11 @@ const AppProvider = ({ children }: { children: ReactNode }) => {
     isBoolean,
   );
   const [celebrating, setCelebrating] = useState<Winner[] | null>(null);
+  const [celebrated, setCelebrated] = useLocalStorage<number[]>(
+    "bingo-celebrated",
+    [],
+    Array.isArray,
+  );
   const [effects, setEffects] = useLocalStorage<EffectId[]>(
     "bingo-effects",
     defaultEffects,
@@ -260,6 +268,8 @@ const AppProvider = ({ children }: { children: ReactNode }) => {
         setJoinOpen,
         celebrating,
         setCelebrating,
+        celebrated,
+        setCelebrated,
         effects,
         setEffects,
         round,

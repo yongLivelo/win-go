@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { useAppContext, usePlayerCards } from "@/AppContext";
 import { usePublished } from "@/PublisherContext";
-import { verifyCard } from "@/utils/cards";
+import { judge } from "@/utils/reports";
 
-/** The BINGO! reports from phones, each checked against the called balls. */
+/** The BINGO! reports from phones, each checked against the balls called by then. */
 export default function useReports() {
   const { reports } = usePublished();
   const { bingoCard, calledBalls } = useAppContext();
@@ -14,8 +14,8 @@ export default function useReports() {
       reports.flatMap(({ id, calls, status }) => {
         const card = playerCards.find((other) => other.id === id);
         if (!card) return [];
-        const result = verifyCard(card, bingoCard, calledBalls);
-        return [{ card, calls, status, result }];
+        const judged = judge(card, bingoCard, calledBalls, calls);
+        return [{ card, calls, status, ...judged }];
       }),
     [reports, playerCards, bingoCard, calledBalls],
   );

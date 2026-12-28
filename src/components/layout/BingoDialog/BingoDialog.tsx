@@ -4,11 +4,11 @@ import { CircleCheck, CircleX, Info } from "lucide-react";
 import { useAppContext, usePlayerCards } from "@/AppContext";
 import { Button } from "@/components/ui/button";
 import useReports from "@/hooks/useReports";
+import useWinners from "@/hooks/useWinners";
 import {
   cardLabel,
   formatCardNumber,
   verifyCard,
-  winningCards,
   type PlayerCard,
   type Square,
 } from "@/utils/cards";
@@ -117,10 +117,10 @@ export default function BingoDialog({
     return verifyCard(selectedCard, bingoCard, calledBalls);
   }, [selectedCard, bingoCard, calledBalls]);
 
-  const winners = useMemo(
-    () => winningCards(playerCards, bingoCard, calledBalls),
-    [playerCards, bingoCard, calledBalls],
-  );
+  const winners = useWinners();
+  const lost = winners.find(
+    ({ card, state }) => card.id === selectedId && state !== "won",
+  )?.state;
 
   return (
     <dialog
@@ -203,7 +203,23 @@ export default function BingoDialog({
             {selectedCard && result && (
               <div className="mt-3 grid gap-4 md:grid-cols-[1fr_auto]">
                 <div role="alert">
-                  {result.status === "won" && (
+                  {result.status === "won" && lost && (
+                    <div className="rounded-md border-2 border-amber-400 bg-amber-950 p-4 text-amber-50">
+                      <p className="flex items-center gap-2 font-number text-4xl leading-none text-amber-300">
+                        <CircleX className="size-8" aria-hidden />
+                        {lost === "sleeper" ? "Sleeper" : "Disqualified"}
+                      </p>
+                      <p className="mt-2 text-lg">
+                        {cardLabel(selectedCard)} completed the pattern on call{" "}
+                        {result.callNumber}, {renderBall(result.ball)}
+                        {result.ball}
+                        {lost === "sleeper" &&
+                          ", but nobody claimed it before the next ball"}
+                        .
+                      </p>
+                    </div>
+                  )}
+                  {result.status === "won" && !lost && (
                     <div className="rounded-md border-2 border-green-400 bg-green-950 p-4 text-green-50">
                       <p className="flex items-center gap-2 font-number text-4xl leading-none text-green-300">
                         <CircleCheck className="size-8" aria-hidden />
@@ -294,6 +310,8 @@ export default function BingoDialog({
                         <span className="font-bold">{cardLabel(w.card)}</span> —
                         completed on call {w.callNumber}, {renderBall(w.ball)}
                         {w.ball}
+                        {w.state === "sleeper" && ". Sleeper, too late"}
+                        {w.state === "disqualified" && ". Disqualified"}
                       </li>
                     ))}
                   </ul>

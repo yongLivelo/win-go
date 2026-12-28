@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from "react";
-import { Check, CircleX, Hourglass, Trophy } from "lucide-react";
+import { Ban, Check, CircleX, Hourglass, Moon, Trophy } from "lucide-react";
 import CalledBalls from "@/components/layout/CalledBalls";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { closestCard, formatCardNumber, verifyCard } from "@/utils/cards";
+import { formatCardNumber, verifyCard } from "@/utils/cards";
 import { renderBall } from "@/utils/renderBall";
 import type { ReportStatus } from "@/utils/reports";
 import type { Snapshot } from "@/utils/snapshot";
+import HowToPlay from "./HowToPlay";
 import Message from "./Message";
 import PlayCard from "./PlayCard";
 import useMyCards from "./useMyCards";
@@ -15,17 +16,24 @@ const answers: Record<ReportStatus, string> = {
   waiting: "Sent. The organizer is checking your card.",
   accepted: "Your BINGO! is right. You won!",
   rejected: "The organizer says: no BINGO! yet.",
+  sleeper: "Sleeper: too late, the next ball was already called.",
+  disqualified: "You are disqualified for this game.",
 };
 /** The same next to one of several cards. */
 const short: Record<ReportStatus, string> = {
   waiting: "Sent",
   accepted: "You won!",
   rejected: "No BINGO! yet",
+  sleeper: "Sleeper",
+  disqualified: "Disqualified",
 };
-const icons = { waiting: Hourglass, accepted: Trophy, rejected: CircleX };
-
-const UNSURE =
-  "Your marks do not fill the pattern. Press BINGO! again if you are sure.";
+const icons = {
+  waiting: Hourglass,
+  accepted: Trophy,
+  rejected: CircleX,
+  sleeper: Moon,
+  disqualified: Ban,
+};
 
 /** One player's cards to mark and report, with the board on a second page. */
 export default function CardGame({
@@ -43,49 +51,42 @@ export default function CardGame({
   /** Shown instead when the organizer has no such card anymore. */
   gone: ReactNode;
 }) {
-  const { cards, gone, marks, reports, toggleMark, sendReport } = useMyCards(
-    token,
-    game,
-  );
+  const { cards, gone, disqualified, marks, reports, toggleMark, sendReport } =
+    useMyCards(token, game);
   const { calledBalls, pattern } = game;
   const calls = calledBalls.length;
   const [page, setPage] = useState<"card" | "board">("card");
   const [sending, setSending] = useState(false);
-  const [note, setNote] = useState({ text: "", until: 0 });
-  // Most notes go away with the next call, which can make them untrue.
-  const say = (text: string, until = calls) => setNote({ text, until });
-  const said = calls <= note.until ? note.text : "";
+  const [failed, setFailed] = useState(false);
 
   const several = cards.length > 1;
   const numbers = (some: typeof cards) =>
     some
       .map(({ id }) => formatCardNumber(id).replace(" ", "\u00a0"))
       .join(", ");
-  /** Not sent yet, or rejected. */
-  const open = cards.filter(
-    ({ id }) => !reports[id] || reports[id] === "rejected",
+  /**
+   * Not sent yet or rejected, and the marks fill the pattern. Marks that are
+   * wrong or too late count too: only the organizer checks them.
+   */
+  const full = cards.filter(
+    (card) =>
+      disqualified === null &&
+      (!reports[card.id] || reports[card.id] === "rejected") &&
+      verifyCard(card, pattern, marks[card.id] ?? []).status === "won",
   );
 
   const press = (id: number, number: number) => {
-    say("");
+    setFailed(false);
     toggleMark(id, number);
   };
 
   const callBingo = async () => {
-    const full = open.filter(
-      (card) =>
-        verifyCard(card, pattern, marks[card.id] ?? []).status === "won",
-    );
-    if (!full.length && said !== UNSURE) return say(UNSURE);
-    say("");
+    setFailed(false);
     setSending(true);
     try {
-      const sent = full.length
-        ? full
-        : [closestCard(open, pattern, calledBalls)];
-      for (const { id } of sent) await sendReport(id);
+      for (const { id } of full) await sendReport(id);
     } catch {
-      say("Not sent. Press BINGO! again.", 75);
+      setFailed(true);
     }
     setSending(false);
   };
@@ -111,22 +112,27 @@ export default function CardGame({
             {several ? "Cards" : "Card"} {numbers(cards)}
           </p>
         )}
+        <HowToPlay />
       </Message>
     );
   }
 
   // A report on its way is the newest news; a win stays until the next game.
-  const status = (["waiting", "accepted", "rejected"] as const).find((one) =>
-    cards.some(({ id }) => reports[id] === one),
-  );
+  const status =
+    disqualified !== null
+      ? "disqualified"
+      : (["waiting", "accepted", "rejected", "sleeper"] as const).find((one) =>
+          cards.some(({ id }) => reports[id] === one),
+        );
   const about = cards.filter(({ id }) => reports[id] === status);
-  const answer =
-    said ||
-    (status && `${several ? `${numbers(about)}: ` : ""}${answers[status]}`);
-  const Icon = !said && status && icons[status];
+  const answer = failed
+    ? "Not sent. Press BINGO! again."
+    : status &&
+      `${several && disqualified === null ? `${numbers(about)}: ` : ""}${answers[status]}${disqualified ? ` Reason: ${disqualified}` : ""}`;
+  const Icon = !failed && status && icons[status];
   const last = calledBalls[calls - 1];
   // The big ball is out of view while a player looks at a lower card.
-  const help = `${several && last ? `Last ball: ${renderBall(last)} ${last}. ` : ""}Tap a number to mark it.`;
+  const help = `${several && last ? `Last ball: ${renderBall(last)} ${last}. ` : ""}Tap a number to mark it. BINGO! lights up when your marks fill the pattern.`;
 
   const tab = (id: typeof page, label: ReactNode) => (
     <Button
@@ -224,7 +230,7 @@ export default function CardGame({
             {tab("board", "Board and pattern")}
             <Button
               className="h-14 px-2 font-title text-2xl"
-              disabled={!open.length || !calls || sending}
+              disabled={!full.length || !calls || sending}
               onClick={callBingo}
             >
               BINGO!

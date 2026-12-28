@@ -3,17 +3,31 @@ import { CircleCheck, CircleX } from "lucide-react";
 import { usePublished } from "@/PublisherContext";
 import { Button } from "@/components/ui/button";
 import useReports from "@/hooks/useReports";
-import { cardLabel, type VerifyResult } from "@/utils/cards";
+import { cardLabel, type PlayerCard, type VerifyResult } from "@/utils/cards";
 import { renderBall } from "@/utils/renderBall";
-import type { Decision } from "@/utils/reports";
+import {
+  MAX_REASON,
+  type Decision,
+  type ReportStatus,
+  type Verdict,
+} from "@/utils/reports";
 
 const ballName = (ball: number) => `${renderBall(ball)}${ball}`;
 
-const explain = (result: VerifyResult) => {
+const explain = (verdict: Verdict, result: VerifyResult) => {
   if (result.status === "no-pattern") return "No winning pattern is marked.";
-  return result.status === "won"
-    ? `Right: completed on call ${result.callNumber}, ${ballName(result.ball)}.`
-    : `Not yet: ${result.missing.map(ballName).join(", ")} missing.`;
+  if (result.status === "not-won") {
+    return `Wrong: ${result.missing.map(ballName).join(", ")} not called.`;
+  }
+  return `${verdict === "right" ? "Right" : "Sleeper, too late"}: completed on call ${result.callNumber}, ${ballName(result.ball)}.`;
+};
+
+const labels: Record<ReportStatus, string> = {
+  waiting: "",
+  accepted: "Accepted",
+  rejected: "Rejected",
+  sleeper: "Rejected",
+  disqualified: "Disqualified",
 };
 
 /** What players reported from their phones. The organizer decides on each. */
@@ -32,16 +46,29 @@ export default function Reports({
   const answer = async (decision: Decision) =>
     setFailed(!(await decide(decision)));
 
+  const disqualify = (card: PlayerCard) => {
+    const reason = prompt(
+      `Disqualify ${card.name.trim() || cardLabel(card)} for the rest of this game, with all their cards? You can write a reason, only for them:`,
+    );
+    if (reason === null) return;
+    void answer({
+      id: card.id,
+      status: "disqualified",
+      reason: reason.slice(0, MAX_REASON),
+    });
+  };
+
   return (
     <section className="border-t border-ink/20 pt-3">
       <h3 className="font-bold">BINGO! reports from phones</h3>
       <p className="mb-2 text-sm text-ink/80">
         Several cards can win. Accept every right one, then press Celebrate
-        once. Only the player of a card sees your answer.
+        once. Only the player of a card sees your answer. Reject also takes back
+        a disqualification.
       </p>
       <ul className="space-y-2">
-        {reports.map(({ card, calls, status, result }) => {
-          const right = result.status === "won";
+        {reports.map(({ card, calls, status, verdict, result }) => {
+          const right = verdict === "right";
           const Icon = right ? CircleCheck : CircleX;
           return (
             <li
@@ -56,13 +83,11 @@ export default function Reports({
                 <p className="font-bold [overflow-wrap:anywhere]">
                   {cardLabel(card)}
                   {status !== "waiting" && (
-                    <span className="text-title">
-                      {status === "accepted" ? " Accepted" : " Rejected"}
-                    </span>
+                    <span className="text-title"> {labels[status]}</span>
                   )}
                 </p>
                 <p className="text-sm text-ink/80">
-                  {explain(result)} Reported on call {calls}.
+                  {explain(verdict, result)} Reported on call {calls}.
                 </p>
               </div>
               <Button variant="ghost" onClick={() => onShow(card.id)}>
@@ -76,11 +101,25 @@ export default function Reports({
               </Button>
               <Button
                 variant="secondary"
-                disabled={status === "rejected"}
-                onClick={() => answer({ id: card.id, status: "rejected" })}
+                disabled={status === "rejected" || status === "sleeper"}
+                onClick={() =>
+                  answer({
+                    id: card.id,
+                    status: verdict === "sleeper" ? "sleeper" : "rejected",
+                  })
+                }
               >
                 Reject
               </Button>
+              {!right && (
+                <Button
+                  variant="destructive"
+                  disabled={status === "disqualified"}
+                  onClick={() => disqualify(card)}
+                >
+                  Disqualify
+                </Button>
+              )}
             </li>
           );
         })}

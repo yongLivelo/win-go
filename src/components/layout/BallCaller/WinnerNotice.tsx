@@ -1,9 +1,7 @@
-import { useMemo } from "react";
 import { BellRing } from "lucide-react";
-import { useAppContext, usePlayerCards } from "@/AppContext";
 import { Button } from "@/components/ui/button";
 import useReports from "@/hooks/useReports";
-import { winningCards } from "@/utils/cards";
+import useWinners from "@/hooks/useWinners";
 
 /** Only counts, only on the organizer's screen, and never spoken. */
 export default function WinnerNotice({
@@ -13,15 +11,7 @@ export default function WinnerNotice({
   onOpen: () => void;
   onOpenReports: () => void;
 }) {
-  const { calledBalls, bingoCard, cardMode } = useAppContext();
-  const { playerCards } = usePlayerCards();
-  const count = useMemo(
-    () =>
-      cardMode === "app"
-        ? winningCards(playerCards, bingoCard, calledBalls).length
-        : 0,
-    [cardMode, playerCards, bingoCard, calledBalls],
-  );
+  const count = useWinners().filter(({ state }) => state === "won").length;
   const open = useReports().filter(({ status }) => status === "waiting").length;
 
   return (

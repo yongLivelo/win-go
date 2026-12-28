@@ -10,10 +10,11 @@ import {
   MAX_LOBBY,
   MAX_PRIZE,
   MAX_TITLE,
+  MAX_WINNERS,
   type Snapshot,
 } from "@/utils/snapshot";
 
-const RESEND = 2000;
+const RESEND = 1000;
 const NOTHING_SENT = { cards: "", version: "" };
 
 const post = (url: string, body: string, signal: AbortSignal) =>
@@ -26,7 +27,7 @@ const post = (url: string, body: string, signal: AbortSignal) =>
 
 /**
  * Sends the public part of the game to the server on every change, and again
- * every 2 seconds, to keep control and in case the server was restarted. The
+ * every second, to pause soon after a BINGO!, to keep control and in case the server was restarted. The
  * answers bring the players who joined and the BINGO! reports from phones.
  * Without control it is silent, so it never takes the players' screens by itself.
  */
@@ -45,6 +46,7 @@ export default function usePublisher(): Published {
     cardsEach,
     prize,
     suspense,
+    sound,
   } = useAppContext();
   const { playerCards, setPlayerCards } = usePlayerCards();
   const [state, setState] = useState<PublishState>("ok");
@@ -75,6 +77,18 @@ export default function usePublisher(): Published {
         .slice(0, MAX_LOBBY),
     };
   }, [live, cardMode, playerCards]);
+  const claims = useMemo(
+    () =>
+      reports
+        .flatMap(({ id, status }) => {
+          const card = playerCards.find((other) => other.id === id);
+          return card && status === "waiting"
+            ? [{ id, name: card.name.trim() }]
+            : [];
+        })
+        .slice(0, MAX_WINNERS),
+    [reports, playerCards],
+  );
   const snapshot = useMemo(
     () =>
       JSON.stringify({
@@ -84,7 +98,12 @@ export default function usePublisher(): Published {
         pattern: bingoCard,
         calledBalls: live ? calledBalls : [],
         celebrating: live ? celebrating : null,
+        claims: live ? claims : [],
         effects,
+        music: {
+          playing: sound.music ? sound.musicVolume : 0,
+          celebrating: sound.celebration ? sound.celebrationVolume : 0,
+        },
         round,
         joinable: cardMode === "app",
         joinOpen:
@@ -101,7 +120,9 @@ export default function usePublisher(): Published {
       live,
       joinOpen,
       celebrating,
+      claims,
       effects,
+      sound,
       round,
       cardMode,
       lobby,
