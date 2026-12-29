@@ -50,6 +50,7 @@ function Game({ game }: { game: Snapshot }) {
   const board = useMemo(
     () => ({
       calledBalls: game.calledBalls,
+      shaking: game.shaking,
       bingoCard: game.pattern,
       enabledLetters: lettersIn(game.pattern),
     }),

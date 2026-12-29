@@ -4,6 +4,8 @@ import type { Pattern } from "@/utils/letters";
 /** What the board parts show, on the organizer's screen and the player page. */
 interface Board {
   calledBalls: number[];
+  /** While the balls shake, before the next one comes out. */
+  shaking: boolean;
   bingoCard: Pattern;
   enabledLetters: string[];
 }

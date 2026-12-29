@@ -76,7 +76,7 @@ export default function useSound(game: Snapshot | null, withMusic: boolean) {
     );
   }, [track, level, ducked]);
 
-  const play = async (audio: AudioContext, urls: string[]) => {
+  const play = async (audio: AudioContext, url: string) => {
     stop.current();
     let stopped = false;
     let source: AudioBufferSourceNode | undefined;
@@ -87,19 +87,16 @@ export default function useSound(game: Snapshot | null, withMusic: boolean) {
     };
     setDucked(true);
     try {
-      // Loaded together, so a slow connection leaves no gap between them.
-      const buffers = await Promise.all(urls.map((url) => load(audio, url)));
-      for (const buffer of buffers) {
-        if (stopped) return;
-        source = audio.createBufferSource();
-        source.buffer = buffer;
-        source.connect(audio.destination);
-        const ended = new Promise((resolve) => {
-          source!.onended = resolve;
-        });
-        source.start();
-        await ended;
-      }
+      const buffer = await load(audio, url);
+      if (stopped) return;
+      source = audio.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audio.destination);
+      const ended = new Promise((resolve) => {
+        source!.onended = resolve;
+      });
+      source.start();
+      await ended;
     } finally {
       if (!stopped) setDucked(false);
     }
@@ -112,8 +109,13 @@ export default function useSound(game: Snapshot | null, withMusic: boolean) {
     const audio = context.current;
     if (!on || !audio || sound === null) return;
     if (sound === "stop") return stop.current();
-    const urls = sound === "bingo" ? [bingoUrl] : [shakeUrl, callUrl(sound)];
-    play(audio, urls).catch((error) =>
+    const url =
+      sound === "bingo"
+        ? bingoUrl
+        : sound === "shake"
+          ? shakeUrl
+          : callUrl(sound);
+    play(audio, url).catch((error) =>
       console.warn("Could not play the sound", error),
     );
     if (sound === "bingo") {
@@ -147,7 +149,7 @@ export default function useSound(game: Snapshot | null, withMusic: boolean) {
     await audio.resume();
     setOn(true);
     // The shaker also tells the player that the sound works.
-    await play(audio, [shakeUrl]);
+    await play(audio, shakeUrl);
   };
 
   return {

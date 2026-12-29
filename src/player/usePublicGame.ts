@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { isSnapshot, type Snapshot } from "@/utils/snapshot";
 
-const POLL = 1000;
+// The TV window on the organizer's PC keeps up with the sound of that PC.
+const POLL = location.hostname === "localhost" ? 250 : 1000;
+/** The next ball comes out any moment, and its number is said at once. */
+const POLL_SHAKING = 300;
 const POLL_HIDDEN = 15_000;
 const MAX_WAIT = 10_000;
 
@@ -16,6 +19,7 @@ export default function usePublicGame() {
     let timer = 0;
     let failures = 0;
     let version = "";
+    let shaking = false;
     let asking = false;
     let stopped = false;
 
@@ -40,6 +44,7 @@ export default function usePublicGame() {
           if (!isSnapshot(snapshot)) throw new Error("Unknown answer");
           if (stopped) return;
           failures = 0;
+          shaking = snapshot.shaking;
           setConnection("ok");
           if (newVersion !== version) {
             version = newVersion;
@@ -59,7 +64,8 @@ export default function usePublicGame() {
       const wait = failures
         ? Math.min(MAX_WAIT, POLL * 2 ** (failures - 1)) *
           (0.5 + Math.random() / 2)
-        : POLL * (0.9 + Math.random() / 5);
+        : (shaking ? Math.min(POLL, POLL_SHAKING) : POLL) *
+          (0.9 + Math.random() / 5);
       timer = window.setTimeout(ask, document.hidden ? POLL_HIDDEN : wait);
     };
 

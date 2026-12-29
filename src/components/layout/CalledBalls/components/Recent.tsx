@@ -2,8 +2,11 @@ import { useBoard } from "@/BoardContext";
 import BingoBall from "./BingoBall";
 
 export default function Recent() {
-  const { calledBalls } = useBoard();
-  const recentFiveBalls = calledBalls.slice(-6, -1).reverse();
+  const { calledBalls, shaking } = useBoard();
+  // The cage takes the place of the big ball, so that one joins the others.
+  const recentFiveBalls = (shaking ? calledBalls : calledBalls.slice(0, -1))
+    .slice(-5)
+    .reverse();
 
   return (
     <div

@@ -35,6 +35,9 @@ import { setSound as applySound } from "@/utils/sound";
 interface AppContextProps {
   calledBalls: number[];
   setCalledBalls: (balls: number[]) => void;
+  /** While the balls shake, before the next one comes out. */
+  shaking: boolean;
+  setShaking: (shaking: boolean) => void;
   bingoCard: Pattern;
   setBingoCard: (card: Pattern) => void;
   enabledLetters: string[];
@@ -136,6 +139,7 @@ const AppProvider = ({ children }: { children: ReactNode }) => {
     [],
     isBallList,
   );
+  const [shaking, setShaking] = useState(false);
   const [bingoCard, setBingoCard] = useLocalStorage<Pattern>(
     "bingo-card",
     emptyPattern,
@@ -208,8 +212,8 @@ const AppProvider = ({ children }: { children: ReactNode }) => {
 
   const enabledLetters = useMemo(() => lettersIn(bingoCard), [bingoCard]);
   const board = useMemo(
-    () => ({ calledBalls, bingoCard, enabledLetters }),
-    [calledBalls, bingoCard, enabledLetters],
+    () => ({ calledBalls, shaking, bingoCard, enabledLetters }),
+    [calledBalls, shaking, bingoCard, enabledLetters],
   );
 
   useEffect(() => {
@@ -237,6 +241,8 @@ const AppProvider = ({ children }: { children: ReactNode }) => {
       value={{
         calledBalls,
         setCalledBalls,
+        shaking,
+        setShaking,
         bingoCard,
         setBingoCard,
         enabledLetters,

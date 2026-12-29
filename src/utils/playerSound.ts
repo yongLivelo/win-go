@@ -1,7 +1,7 @@
 import type { Snapshot } from "./snapshot";
 
-type Game = Pick<Snapshot, "calledBalls" | "celebrating">;
-export type PlayerSound = number | "bingo" | "stop" | null;
+type Game = Pick<Snapshot, "calledBalls" | "shaking" | "celebrating">;
+export type PlayerSound = number | "shake" | "bingo" | "stop" | null;
 
 /** The music for the display. As on the PC, one goes on when the other is off. */
 export const musicFor = ({
@@ -22,5 +22,7 @@ export const soundFor = (before: Game | null, after: Game): PlayerSound => {
   }
   const balls = after.calledBalls.length;
   if (balls > before.calledBalls.length) return after.calledBalls[balls - 1];
-  return balls < before.calledBalls.length ? "stop" : null;
+  if (balls < before.calledBalls.length) return "stop";
+  if (after.shaking === before.shaking) return null;
+  return after.shaking ? "shake" : "stop";
 };

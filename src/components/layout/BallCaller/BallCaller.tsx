@@ -28,7 +28,7 @@ import useWinners from "@/hooks/useWinners";
 import { MAX_PAUSE, MIN_PAUSE } from "@/utils/settings";
 import { shortcutFor, shortcuts, type ShortcutId } from "@/utils/shortcuts";
 import { MAX_WINNERS } from "@/utils/snapshot";
-import { callLength, playCall } from "@/utils/sound";
+import { callLength, playCall, playShaker, stopShaker } from "@/utils/sound";
 import ControlsDrawer from "./ControlsDrawer";
 import NextCall, { type LastCall } from "./NextCall";
 import WinnerNotice from "./WinnerNotice";
@@ -57,6 +57,11 @@ export default function BallCaller({
   const {
     calledBalls,
     setCalledBalls,
+    shaking,
+    setShaking,
+    sound,
+    bingoCard,
+    round,
     enabledLetters,
     pause,
     setPause,
@@ -88,7 +93,7 @@ export default function BallCaller({
     ({ state, callNumber }) =>
       state === "won" && callNumber === calledBalls.length,
   );
-  const wait = pause + (canClaim ? CLAIM_PAUSE : 0);
+  const wait = pause + (canClaim && !shaking ? CLAIM_PAUSE : 0);
 
   const callBall = async () => {
     if (speaking) return;
@@ -99,10 +104,16 @@ export default function BallCaller({
       return;
     }
 
-    setCalledBalls([...calledBalls, calledBall]);
     const call = { start: performance.now(), sounds: callLength(calledBall) };
     setLastCall({ ...call, end: null });
-    await playCall(calledBall);
+    // The number stays secret, also for the TV and the phones, until it is over.
+    setShaking(sound.shaker);
+    const out = await playShaker();
+    setShaking(false);
+    if (out) {
+      setCalledBalls([...calledBalls, calledBall]);
+      await playCall(calledBall);
+    }
     setLastCall({ ...call, end: performance.now() });
   };
 
@@ -133,8 +144,13 @@ export default function BallCaller({
   const reports = useReports().filter(({ status }) => status === "waiting");
   const waitingIds = reports.map(({ card }) => card.id).join();
   useEffect(() => {
-    if (waitingIds) setisAutoCalling(false);
+    if (!waitingIds) return;
+    setisAutoCalling(false);
+    stopShaker();
   }, [waitingIds]);
+
+  // A ball of the old game or pattern must not come out in the new one.
+  useEffect(() => stopShaker, [round, bingoCard]);
 
   const celebrate = (winners: PlayerCard[]) => {
     setisAutoCalling(false);
@@ -150,6 +166,7 @@ export default function BallCaller({
 
   const openBingo = () => {
     setisAutoCalling(false);
+    stopShaker();
     setBingoView("check");
   };
 

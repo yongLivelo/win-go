@@ -23,6 +23,8 @@ export type Snapshot = {
   theme: string;
   pattern: Pattern;
   calledBalls: number[];
+  /** While the balls shake. The next number stays secret until it is over. */
+  shaking: boolean;
   /** The winners to show, only from Celebrate until it is closed. */
   celebrating: Winner[] | null;
   /** Who called BINGO! and waits for a check. Never tells if it is right. */
@@ -101,6 +103,7 @@ const KEYS = [
   "theme",
   "pattern",
   "calledBalls",
+  "shaking",
   "celebrating",
   "claims",
   "effects",
@@ -123,6 +126,7 @@ export const isSnapshot = (value: unknown): value is Snapshot =>
   themes.some(({ id }) => id === value.theme) &&
   isPattern(value.pattern) &&
   isBallList(value.calledBalls) &&
+  typeof value.shaking === "boolean" &&
   (value.celebrating === null || isWinners(value.celebrating)) &&
   isWinners(value.claims) &&
   isEffects(value.effects) &&

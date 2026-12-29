@@ -114,18 +114,37 @@ const takeOver = (play: (signal: AbortSignal) => Promise<void>) => {
     });
 };
 
-export const playCall = (number: number) =>
-  takeOver(async (signal) => {
+let shaking = false;
+
+/** False when stopShaker or another sound stopped it, so no ball comes out. */
+export const playShaker = async () => {
+  let finished = false;
+  shaking = true;
+  await takeOver(async (signal) => {
     try {
       if (settings.shaker) await playClip(shakeUrl, shakerGain, signal);
     } catch (error) {
       console.warn("Could not play the shaker sound", error);
     }
-    if (signal.aborted) return;
-    await say(callUrl(number), `${renderBall(number)} ${number}`, signal);
+    finished = !signal.aborted;
   });
+  shaking = false;
+  return finished;
+};
 
-/** How long playCall should take, in milliseconds. */
+/** Leaves a number that is already being said alone. */
+export const stopShaker = () => {
+  if (!shaking) return;
+  current.abort();
+  duckMusic(false);
+};
+
+export const playCall = (number: number) =>
+  takeOver((signal) =>
+    say(callUrl(number), `${renderBall(number)} ${number}`, signal),
+  );
+
+/** How long playShaker and playCall should take, in milliseconds. */
 export const callLength = (number: number) =>
   (settings.shaker ? (lengths.get(shakeUrl) ?? 0) : 0) +
   (settings.voice ? (lengths.get(callUrl(number)) ?? 0) : 0);
