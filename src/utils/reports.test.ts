@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { generateCards } from "./cards.ts";
 import { presets } from "./patterns.ts";
-import { isDecision, judge, MAX_REASON } from "./reports.ts";
+import { isDecision, judge, MAX_REASON, newWinners } from "./reports.ts";
 
 test("a claim is right only on the ball that completed the card", () => {
   const [card] = generateCards(1, 1);
@@ -30,4 +30,15 @@ test("only real decisions are taken", () => {
   ]) {
     assert.equal(isDecision(bad), false);
   }
+});
+
+test("winners of an earlier prize are not celebrated again", () => {
+  const [first, second] = generateCards(2, 1);
+  const early = { card: first, calls: 5 };
+  const late = { card: second, calls: 9 };
+  assert.deepEqual(newWinners([early, late], [first.id], 9), [late]);
+  assert.deepEqual(newWinners([early, late], [], 9), [early, late]);
+  // Two winners on the same ball share it, also when one was accepted later.
+  const same = { card: second, calls: 5 };
+  assert.deepEqual(newWinners([early, same], [first.id], 5), [early, same]);
 });

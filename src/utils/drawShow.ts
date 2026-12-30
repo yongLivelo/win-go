@@ -73,10 +73,11 @@ export const startShow = (
     body.addColorStop(0, "#fff");
     body.addColorStop(0.25, rgb(letters[letter]));
     body.addColorStop(0.7, rgb(letters[letter]));
-    body.addColorStop(
-      1,
-      `color-mix(in srgb, ${rgb(letters[letter])}, black 60%)`,
-    );
+    // Not color-mix(): older phones throw on it here, and the page goes blank.
+    const dark = letters[letter]
+      .split(" ")
+      .map((part) => Math.round(Number(part) * 0.4));
+    body.addColorStop(1, rgb(dark.join(" ")));
     paint.fillStyle = body;
     paint.beginPath();
     paint.arc(0, 0, radius - 1, 0, 7);

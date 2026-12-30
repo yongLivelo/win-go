@@ -40,7 +40,10 @@ export default function VideoDialog({
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="mr-auto font-title text-2xl text-title">{title}</h2>
           {children}
-          <Button onClick={() => dialogRef.current?.close()}>Close</Button>
+          {/* Not a submit button: on the phones it is inside the join form. */}
+          <Button type="button" onClick={() => dialogRef.current?.close()}>
+            Close
+          </Button>
         </div>
         {failed && (
           <p role="alert" className="rounded-md bg-red-950 p-3 text-red-100">

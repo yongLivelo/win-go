@@ -14,6 +14,7 @@ import {
 } from "@/utils/cards";
 import { LETTERS } from "@/utils/letters";
 import { renderBall } from "@/utils/renderBall";
+import { newWinners } from "@/utils/reports";
 import Reports from "./Reports";
 
 function CardPreview({
@@ -81,7 +82,7 @@ export default function BingoDialog({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const { calledBalls, bingoCard, cardMode } = useAppContext();
+  const { calledBalls, bingoCard, cardMode, celebrated } = useAppContext();
   const { playerCards } = usePlayerCards();
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -94,10 +95,12 @@ export default function BingoDialog({
 
   /** Everybody accepted so far, and the card that was just verified. */
   const accepted = useReports().filter(({ status }) => status === "accepted");
-  const celebrate = (verified: PlayerCard[] = []) =>
-    onCelebrate([
-      ...new Set([...accepted.map(({ card }) => card), ...verified]),
-    ]);
+  const celebrate = (verified: PlayerCard[] = []) => {
+    const fresh = newWinners(accepted, celebrated, calledBalls.length);
+    // With nobody new, all of them are shown once more.
+    const shown = fresh.length || verified.length ? fresh : accepted;
+    onCelebrate([...new Set([...shown.map(({ card }) => card), ...verified])]);
+  };
 
   const showCard = (id: number) => {
     flushSync(() => {

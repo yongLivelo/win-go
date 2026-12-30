@@ -369,7 +369,10 @@ export default function BallCaller({
         )}
         <div role="status">
           <WinnerNotice
-            onOpen={() => setBingoView("winners")}
+            onOpen={() => {
+              openBingo();
+              setBingoView("winners");
+            }}
             onOpenReports={openBingo}
           />
         </div>

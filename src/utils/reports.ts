@@ -42,6 +42,19 @@ export const isDecision = (value: unknown): value is Decision => {
   );
 };
 
+/**
+ * The accepted cards to celebrate now. Winners who were celebrated on an earlier
+ * ball are left out, because the game went on for another prize.
+ */
+export const newWinners = <T extends { card: PlayerCard; calls: number }>(
+  accepted: T[],
+  celebrated: number[],
+  calls: number,
+) =>
+  accepted.filter(
+    (report) => report.calls === calls || !celebrated.includes(report.card.id),
+  );
+
 /** "sleeper": it was complete, but one more ball was called before the claim. */
 export type Verdict = "right" | "wrong" | "sleeper";
 

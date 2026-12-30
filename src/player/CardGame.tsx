@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Ban, Check, CircleX, Hourglass, Moon, Trophy } from "lucide-react";
 import CalledBalls from "@/components/layout/CalledBalls";
 import { Button } from "@/components/ui/button";
@@ -58,6 +58,9 @@ export default function CardGame({
   const [page, setPage] = useState<"card" | "board">("card");
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Only the answer to a report can get lost, so later news about it counts.
+  const news = JSON.stringify([reports, disqualified]);
+  useEffect(() => setFailed(false), [news]);
 
   const several = cards.length > 1;
   const numbers = (some: typeof cards) =>
@@ -90,6 +93,9 @@ export default function CardGame({
     }
     setSending(false);
   };
+
+  // The news can also come before the lost answer is given up.
+  const unsent = failed && full.length > 0;
 
   if (gone) return notInGame;
   if (!game.started) {
@@ -125,11 +131,11 @@ export default function CardGame({
           cards.some(({ id }) => reports[id] === one),
         );
   const about = cards.filter(({ id }) => reports[id] === status);
-  const answer = failed
+  const answer = unsent
     ? "Not sent. Press BINGO! again."
     : status &&
       `${several && disqualified === null ? `${numbers(about)}: ` : ""}${answers[status]}${disqualified ? ` Reason: ${disqualified}` : ""}`;
-  const Icon = !failed && status && icons[status];
+  const Icon = !unsent && status && icons[status];
   const last = calledBalls[calls - 1];
   // The big ball is out of view while a player looks at a lower card.
   const help = `${several && last ? `Last ball: ${renderBall(last)} ${last}. ` : ""}Tap a number to mark it. BINGO! lights up when your marks fill the pattern.`;
